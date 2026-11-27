@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="game.css">
     <link rel="stylesheet" href="menus.css">
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/x-icon" href="/graphics/ui/icon128.png">
+    <link rel="icon" type="image/x-icon" href="graphics/characters/fellaPortrait.png" id="pageIcon">
     <title id="pageTitle">Goober Shooter 2</title>
 </head>
 <body>
@@ -92,7 +92,7 @@
             <span id="menuTitle2">Shooter</span>
             <div id="menuTitleTwo">2</div>
             <div style="line-height: 1;">
-                <span style="max-width: 100px !important;"><a style="font-size: 0.75em; opacity: 0.5;" href="https://github.com/NotDeBread/GooberShooter2" target="_blank">playtest26 <br> The Spooky Update</a></span><br>
+                <span style="max-width: 100px !important;"><a style="font-size: 0.75em; opacity: 0.5;" href="https://github.com/NotDeBread/GooberShooter2" target="_blank">playtest27</a></span><br>
                 <a style="font-size: 0.75em; opacity: 0.5; cursor: pointer;" href="https://forms.gle/JDaQUZ1wR6GhAscZ8" target="_blank">Report a bug</a>
             </div>
         </div>
@@ -158,7 +158,6 @@
                     </div>
                 </div>
                 <div id="gameSettingsMenu-2" style="display: none;">
-                    <span>Review</span><br>
                     <strong>Gamemode: </strong><span id="gameSettingsSelectedGamemode">???</span><br>
                     <div style="display: flex; align-items: center; gap: 5px;">
                         <strong>Mods: </strong><div id="gameSettingsSelectedMods" style="display: flex; align-items: center;">???</div><br>
@@ -179,7 +178,7 @@
                 <div></div>
                 <div>
                     <button onclick="openGameSettingsMenu(currentGameSettingsMenu-1)" id="gameSettingsBack">Back</button>
-                    <button onclick="openGameSettingsMenu(currentGameSettingsMenu+1)" id="gameSettingsNext" style="transition: width ease-in-out 500ms;">Next</button>
+                    <button onclick="openGameSettingsMenu(currentGameSettingsMenu+1)" id="gameSettingsNext" style="transition: width ease-in-out 500ms, scale var(--bouncy) 250ms">Next</button>
                 </div>
             </div>
         </div>
@@ -218,6 +217,9 @@
                 <div style="width: 100px;">
                     <button style="width: 100px;" onclick="saveData.selectedCharacter = getRandomCharacter(); renderCharacterSelect()">RANDOM</button>
                 </div>
+            </div>
+            <div style="display: flex; justify-content: center;">
+                <span id="characterSelectUnlocked">0% Unlocked</span>
             </div>
             <!-- <div id="characterCustomizationContainer" style="overflow: hidden; display: none;">
                 <div class="supercoolclassname">UNDER CONSTRUCTION<br><span style="font-size: 0.75em;">Cosmetic changes will not appear in game (skins work)</span></div>
@@ -395,6 +397,11 @@
                                 <img src="graphics/placeholder.png" width="32">
                             </div>                            
                         </div>
+                        <div class="gameShopTab" id="shopTab-consumable">
+                            <div class="gameShopTabItem">
+                                <img src="graphics/placeholder.png" width="32">
+                            </div>                            
+                        </div>
                         <div class="gameShopTab" id="shopTab-elixirs">
                             <div class="gameShopTabItem">
                                 <img src="graphics/placeholder.png" width="32">
@@ -448,7 +455,7 @@
                     <button onclick="openSandboxMenu('stats')">Attributes</button>
                     <button onclick="openSandboxMenu('tools')">Tools</button>
                     <button onclick="openSandboxMenu('powerItems')">Power Items</button>
-                    <!-- <button onclick="openSandboxMenu('consumables')">Consumables</button> -->
+                    <button onclick="openSandboxMenu('consumables')">Consumables</button>
                     <button onclick="openSandboxMenu('characters')">Characters</button>
                 </div>
                 <div id="gameInnerSandbox">
@@ -483,6 +490,10 @@
                             <button onclick="elems.enemies.forEach(enemy => {enemy.data.damage(parseInt(doge('sandboxDamageAllInput').value))})">Damage all</button>
                             <input type="number" id="sandboxDamageAllInput" placeholder="Amount">
                         </div>
+                        <div class="numInput">
+                            <button onclick="claimRandomItems(parseInt(doge('sandboxRandomItemsInput').value))">Random items</button>
+                            <input type="number" id="sandboxRandomItemsInput" placeholder="Amount">
+                        </div>
                         <div style="display: flex; justify-content: space-between; width: 100%;">
                             <div>
                                 <span>Tick speed: </span>
@@ -495,6 +506,7 @@
                         </div>
                     </div>
                     <div id="sandboxMenu-powerItems"></div>
+                    <div id="sandboxMenu-consumables"></div>
                     <div id="sandboxMenu-characters" style="display: flex; flex-direction: column; gap: 5px; margin-top: 5px;"></div>
                 </div>
             </div>
@@ -618,12 +630,11 @@
                             </div>
                             <div id="healthBarNum">100</div>
                         </div>
-                        <!-- <div style="display: flex; align-items: center; gap: 5px;">
-                            <div class="statusBar" id="staminaBarContainer">
-                                <div class="innerStatusBar" id="staminaBar" style="background-color: rgb(255, 255, 255);"></div>
+                        <div style="display: flex; align-items: center; gap: 5px; height: 10px;" id="ccmSection">
+                            <div class="statusBar" id="ccmContainer" style="height: 5px;">
+                                <div class="innerStatusBar" id="ccmBar" style="background-color: rgb(100, 255, 100);"></div>
                             </div>
-                            <div id="staminaBarNum">100</div>
-                        </div> -->
+                        </div>
                         <div style="display: flex; align-items: center; gap: 5px; height: 10px;">
                             <div class="statusBar" id="powerContainer" style="height: 5px;">
                                 <div class="innerStatusBar" id="powerBar" style="background-color: rgb(255, 150, 0);"></div>
@@ -642,11 +653,13 @@
                     <div id="gameBonusContainer"></div>
                 </div>
             </div>
-            <div id="gameBossbarContainer">
-                <!-- <div class="gameBossbar">
-                    <span>SUPER COOL BOSS</span>
-                    <div></div>
-                </div> -->
+            <div id="gameBossbarPositioner">                
+                <div id="gameBossbarContainer">
+                    <!-- <div class="gameBossbar">
+                        <span>SUPER COOL BOSS</span>
+                        <div></div>
+                    </div> -->
+                </div>
             </div>
             <div id="gameStatsContainer">
                 <!-- <div class="gameStatContainer">
@@ -679,7 +692,8 @@
             </div>
             <div id="gameBottomLeftContainer">
                 <div id="consumablesContainer">
-                    <img src="graphics/consumables/medicine.png" id="gameConsumable">
+                    <img src="graphics/consumables/medicine.png" id="gameConsumable" width="32">
+                    <span id="gameConsumableName">Some consumable</span>
                 </div>
                 <div id="gameAmmoContainer">
                     <div id="gameAmmo">

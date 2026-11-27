@@ -19,30 +19,41 @@ const defaultSaveData = {
     selectedChallenges: [],
 
     settings: {
-        weaponEasing: true,
-        enemyEasing: true,
-        particles: true,
-        hidePopupTexts: false,
-        presentationMode: false,
+        //General
         showGameQuitWarning: true,
         showPowerItemWarning: true,
         showGameOverflow: true,
         skunkMode: false,
-        debug: false,
-        devMode: false,
         autoReload: false,
-        reduceExplosionEffects: false,
-        particleLimit: 5000,
-        disableBackdropFilters: false,
+        debug: false,
+
+        //Customization
+        showStyleBonuses: false,
         playerProjectileOpacity: 1,
         enemyProjectileOpacity: 1,
-        disableAmenBreak: false,
+        
+        //Performance
+        weaponEasing: true,
+        enemyEasing: true,
+        hidePopupTexts: false,
+        reduceExplosionEffects: false,
+        disableBackdropFilters: false,
         disablePoisonFieldAnimations: false,
-
+        particles: true,
+        particleLimit: 5000,
+        
+        //Sound
         musicVolume: 0.1,
         sfxVolume: 0.1,
+        disableAmenBreak: false,
+        
+        //Fun
         enemyVoiceLines: 'none',
+        consumableVoiceLines: 'none',
         announceCharacter: false,
+
+        //Account
+        devMode: false,
     },
 
     gameSettings: {
@@ -57,42 +68,8 @@ const defaultSaveData = {
         reload: 'r',
         powerItem: 'q',
         melee: 'f',
+        consumable: 'c'
     },
-
-    bankMoney: 0,
-
-    cosmetics: [
-        {
-            id: 'none',
-            xOffset: 0,
-            yOffset: 0,
-            rot: 0,
-        },
-        {
-            id: 'none',
-            xOffset: 0,
-            yOffset: 0,
-            rot: 0,
-        },
-        {
-            id: 'none',
-            xOffset: 0,
-            yOffset: 0,
-            rot: 0,
-        },
-        {
-            id: 'none',
-            xOffset: 0,
-            yOffset: 0,
-            rot: 0,
-        },
-        {
-            id: 'none',
-            xOffset: 0,
-            yOffset: 0,
-            rot: 0,
-        },
-    ],
 
     stats: {
         list: {
@@ -106,7 +83,8 @@ const defaultSaveData = {
         collection: {
             items: [],
             powerItems: [],
-            elixirs: []
+            elixirs: [],
+            consumables: []
         },
         unlocked: {
             items: [],
@@ -318,6 +296,14 @@ function tooltip(pos, title, tags, desc, price) {
         }
     } fixPos()
     requestAnimationFrame(fixPos)
+
+    if(player.stats.misc.areaDistortion > 0) {
+        doge('tooltipBody').style.filter = `blur(${Math.min(player.stats.misc.areaDistortion, 30) / 10}px)`
+        doge('tooltipTitle').style.filter = `blur(${Math.min(player.stats.misc.areaDistortion, 30) / 10}px)`
+    } else {
+        doge('tooltipBody').style.filter = `none`
+        doge('tooltipTitle').style.filter = `none`
+    }
 }
 
 function openPrompt(title, body, buttons, size) {
@@ -719,7 +705,19 @@ const challenges = {
         apply: () => {
             modifyStat(['enemy','candyChance'],'=125')
         }
-    }
+    },
+    drunk: {
+        name: 'Drunk',
+        desc: `
+            Every wave gives the area <b>distortion</b>.
+        `,
+
+        apply: () => {
+            player.onWaveIncrease.push(() => {
+                player.stats.misc.areaDistortion += 0.5
+            })
+        }
+    },
 }
 
 //Achievement Difficulties
@@ -906,7 +904,7 @@ const achievements = {
     },
     Optimization: {
         name: 'Optimization at it\'s finest',
-        desc: 'Have less than 10FPS',
+        desc: 'Have less than 10FPS.',
 
         unlock: {
             type: 'Character',
@@ -921,7 +919,7 @@ const achievements = {
     },
     Good_Game: {
         name: 'It\'s a good game trust me',
-        desc: 'Cause an error',
+        desc: 'Cause an error.',
         ignoreChallenges: true,
         ignoreGamemode: true,
 
@@ -949,22 +947,6 @@ const achievements = {
 
         run: () => {
             unlock('characters',characters.isaac,'isaac')
-        }
-    },
-    SkillsUSA: {
-        name: 'SkillsUSA',
-        desc: 'Talk to Fella about SkillsUSA.',
-
-        unlock: {
-            type: 'Character',
-            name: 'Glorp',
-            src: 'graphics/characters/glorpPortrait.png',
-            data: characters.glorp
-        },
-
-        run: () => {
-            unlock('characters',characters.glorp,'glorp')
-            unlock('characters',characters.tico,'tico')
         }
     },
     The_Feast: {
@@ -1179,8 +1161,8 @@ const achievements = {
         }
     },
     debread_Perfection: {
-        name: 'DeBread Perfection',
-        desc: 'Beat wave 100 using DeBread.',
+        name: 'Bread Perfection',
+        desc: 'Beat wave 100 using Bread.',
         difficulty: 0,
 
         unlock: {
@@ -1332,11 +1314,6 @@ const achievements = {
         desc: 'Beat wave 100 using The Horse.',
         difficulty: 0,
     },
-    car_Perfection: {
-        name: 'car Perfection',
-        desc: 'Beat wave 100 using car.',
-        difficulty: 0,
-    },
     isaac_Perfection: {
         name: 'Isaac Perfection',
         desc: 'Beat wave 100 using Isaac.',
@@ -1416,11 +1393,6 @@ const achievements = {
             unlock('items',upgrades[4].black_feather,'black_feather')
         }
     },
-    krazy_Perfection: {
-        name: 'Krazy Perfection',
-        desc: 'Beat wave 100 using Krazy.',
-        difficulty: 0,
-    },
     bean_Perfection: {
         name: 'Bean Perfection',
         desc: 'Beat wave 100 using Bean.',
@@ -1481,7 +1453,7 @@ const achievements = {
     },
     udev_Perfection: {
         name: 'udev Perfection',
-        desc: 'Beat wave 100 using udev',
+        desc: 'Beat wave 100 using udev.',
         difficulty: 0,
 
         unlock: {
@@ -1503,11 +1475,6 @@ const achievements = {
     wasp_Perfection: {
         name: 'Wasp Perfection',
         desc: 'Beat wave 100 using Wasp.',
-        difficulty: 0,
-    },
-    wolff_Perfection: {
-        name: 'Wolff Perfection',
-        desc: 'Beat wave 100 using Wolff.',
         difficulty: 0,
     },
     chip_Perfection: {
@@ -1547,21 +1514,6 @@ const achievements = {
         desc: 'Beat wave 100 using Skywalkr.',
         difficulty: 0,
     },
-    meringue_Perfection: {
-        name: 'Meringue Perfection',
-        desc: 'Beat wave 100 using Meringue.',
-        difficulty: 0,
-    },
-    glorp_Perfection: {
-        name: 'Glorp Perfection',
-        desc: 'Beat wave 100 using Glorp.',
-        difficulty: 0,
-    },
-    tico_Perfection: {
-        name: 'Tico Perfection',
-        desc: 'Beat wave 100 using Tico.',
-        difficulty: 0,
-    },
     friend_Perfection: {
         name: 'FRIEND Perfection',
         desc: 'Beat wave 100 using FRIEND.',
@@ -1570,6 +1522,11 @@ const achievements = {
     tutorialist_Perfection: {
         name: 'Tutorialist Perfection',
         desc: 'Beat wave 100 using The Tutorialist.',
+        difficulty: 0,
+    },
+    ych_Perfection: {
+        name: 'YCH Perfection',
+        desc: 'Beat wave 100 using YCH.',
         difficulty: 0,
     },
     Character_Perfectionist: {
@@ -1792,6 +1749,7 @@ function changeTrack(trackKey, carryTime) {
         tracks[trackKey].volume = saveData.settings.musicVolume
 
     }
+
     currentTrack = trackKey
 }
 
@@ -1903,3 +1861,7 @@ window.onerror = ev => {
 
     getAchievement('Good_Game')
 }
+
+function updatePageIcon() {
+    doge('pageIcon').href = `graphics/characters/${saveData.selectedCharacter}Portrait.png`
+} updatePageIcon()

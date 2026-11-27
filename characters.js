@@ -78,13 +78,13 @@ const weaponPresets = {
             modifyStat(['ammo','burstInterval'],'=2')
 
 
-            player.onShoot = proj => {
+            player.onShoot.push(proj => {
                 proj.remove()
 
                 document.querySelectorAll('.mary').forEach(mary => {
                     mary.shoot()
                 })
-            }
+            })
 
             player.shootRequirement = () => {
                 let maryAlive = false
@@ -155,6 +155,9 @@ const weaponPresets = {
             modifyStat(['bullet','range'], '=7')
             modifyStat(['bullet','shotCooldown'], '=25')
             modifyStat(['bullet','recoil'], '=3')
+
+            player.stats.ammo.sfx = 'audio/shootAshton.mp3'
+            player.stats.ammo.areaShake = 5
         }
     },
     riot_shotgun: {
@@ -188,7 +191,12 @@ const weaponPresets = {
             modifyStat(['ammo','reloadSpeed'], '=100')
             modifyStat(['bullet','range'], '=7')
             modifyStat(['bullet','shotCooldown'], '=30')
-            modifyStat(['bullet','recoil'], '=2')
+            modifyStat(['bullet','recoil'], '=2'),
+            modifyStat(['ammo','silentShot'],'=true')
+
+            player.stats.ammo.sfx = 'audio/shootLorna.mp3'
+            player.stats.ammo.reloadSfx = 'audio/reloadLorna.mp3'
+            player.stats.ammo.areaShake = 5
         }
     },
     garand: {
@@ -689,9 +697,9 @@ const weaponPresets = {
             modifyStat(['bullet','lockRot'], '=true')
             modifyStat(['bullet','silentShot'], '=true')
 
-            player.onShoot = proj => {
+            player.onShoot.push(proj => {
                 DeBread.playSound('audio/ahh.mp3',DeBread.randomNum(0.9,1.1,10), false)
-            }
+            })
         }
     },
     keytar: {
@@ -705,6 +713,7 @@ const weaponPresets = {
             'Ghost ammo'
         ],
         cons: [
+            'Reload Speed'
         ],
 
         apply: () => {
@@ -714,8 +723,9 @@ const weaponPresets = {
             modifyStat(['bullet','shotParticleColor'],'=[97, 231, 166]')
             modifyStat(['bullet','drillTicks'],'=20')
             modifyStat(['bullet','damageInterval'],'=3')
+            modifyStat(['ammo','reloadSpeed'],'=100')
 
-            player.onShoot = proj => {
+            player.onShoot.push(proj => {
                 if(player.currentNoteSFX) {
                     player.currentNoteSFX++
                     if(player.currentNoteSFX > 4) {
@@ -726,7 +736,7 @@ const weaponPresets = {
                 }
 
                 DeBread.playSound(`audio/note${player.currentNoteSFX}.mp3`)
-            }
+            })
         }
     },
     crossbow: {
@@ -815,7 +825,10 @@ const characters = {
     fella: {
         name: 'Fella',
         desc: 'Some guy but real',
-        info: `Starts with the \'Poker Chip\' Power Item.<br>${powerItems[1].poker_chip.desc}`,
+        info: `
+            Starts with a random <b>Card</b>.
+            Starts with the \'Poker Chip\' Power Item.<br>${powerItems[1].poker_chip.desc}
+        `,
         color: [84, 84, 84],
         unlockable: true,
 
@@ -827,6 +840,8 @@ const characters = {
         weapon: weaponPresets.sniper,
 
         applyStats: () => {
+            player.consumable = getRandomConsumable('card').data
+            updateUI()
             player.powerItem = powerItems[1].poker_chip
         },
 
@@ -981,6 +996,11 @@ const characters = {
             {text: 'GS1',col: '#e0a24a'}
         ],
         
+        info: 'Starts with a random <b>Tarot Card</b>',
+        applyStats: () => {
+            player.consumable = getRandomConsumable('tarot').data
+            updateUI()
+        },
         weapon: weaponPresets.gun,
         unlockable: true,
     },
@@ -1147,22 +1167,6 @@ const characters = {
             player.visibleStats.push('misc-horseIncrease')
         }
     },
-    car: {
-        name: 'car',
-        desc: 'my name is car',
-        taunts: 3,
-        tag: 'Car',
-        tagCol: '#403b39',
-        color: [129, 113, 106],
-
-        tagList: [
-            {text:'Car',col:'#403b39'},
-            {text:'GS1',col:'#e0a24a'},
-            {text:'Garn47',col:'#57473d'}
-        ],
-
-        weapon: weaponPresets.gun,
-    },
     isaac: {
         name: 'Isaac',
         color: [129, 113, 106],
@@ -1248,7 +1252,7 @@ const characters = {
             modifyStat(['player','powerRegen'],'=0.1')
             player.powerItem = powerItems[5].walfling
 
-            player.onDeath = () => {
+            player.onDeath.push(() => {
                 const walfDeath = document.createElement('div')
                 walfDeath.classList.add('entity')
                 addStyles(walfDeath, {
@@ -1276,7 +1280,7 @@ const characters = {
                         true
                     )
                 }, 18)
-            }
+            })
         },
     },
     jake: {
@@ -1314,19 +1318,16 @@ const characters = {
             'CD Reloads',
         ],
 
-        cons: [
-            'Reload Speed'
-        ],
+        cons: [],
 
         weapon: weaponPresets.keytar,
 
         applyStats: () => {
             modifyStat(['player','size'],'=30'),
-            modifyStat(['ammo','reloadSpeed'],'=100')
-            player.onReloadFinish = () => {
+            player.onReloadFinish.push(() => {
                 powerItems[2].cd.use()
                 player.currentNoteSFX = 0
-            }
+            })
         }
     },
     // marcy: {
@@ -1347,18 +1348,6 @@ const characters = {
         weapon: weaponPresets.meatCleaver,
 
         unlockable: true,
-    },
-    krazy: {
-        name: 'Krazy',
-        desc: 'I know how orange cats are crazy',
-        color: [176, 126, 64],
-
-        tagList: [
-            {text:'Cat',col:'#a57f4b'},
-            {text: 'GS2',col: '#775db9'}
-        ],
-
-        weapon: weaponPresets.gun
     },
     bean: {
         name: 'Bean',
@@ -1533,7 +1522,7 @@ const characters = {
         desc: 'yucky',
         color: [79, 79, 79],
 
-        info: `Starts with the \'Beer Bottle\' Power Item.<br>${powerItems[2].beer_bottle.desc}`,
+        info: `Starts with the \'Beer Bottle\' Power Item.<br>${powerItems[1].beer_bottle.desc}`,
         pros: ['Poisonous parries'],
 
         tagList: [
@@ -1546,7 +1535,7 @@ const characters = {
             modifyStat(['player','parryPoisonTicks'],'=10')
             modifyStat(['player','parryPoisonSize'],'=75')
 
-            player.powerItem = powerItems[2].beer_bottle
+            player.powerItem = powerItems[1].beer_bottle
         },
 
         weapon: weaponPresets.gun
@@ -1564,7 +1553,7 @@ const characters = {
     // },
     udev: {
         name: 'udev',
-        info: 'All possible player stats are randomly multiplied between 0.1x and 10x at run start.',
+        info: 'All possible player stats are randomly multiplied between 0.1x and 10x at run start.<br>Starts with the <b>Queen of ???</b> consumable.',
         color: [0, 255, 0],
         unlockable: true,
 
@@ -1585,6 +1574,8 @@ const characters = {
             DeBread.round(player.stats.bullet.multishot)
 
             modifyStat(['bullet','speedDiv'],'=1')
+
+            player.consumable = consumables[3].QueenofUnknown
         },
 
         weapon: weaponPresets.gun
@@ -1635,19 +1626,6 @@ const characters = {
 
     //     weapon: weaponPresets.gun
     // },
-    wolff: {
-        name: 'Wolff',
-        desc: 'BRITISH PEOPLE 🤮🤮🤮🤮',
-        color: [112, 86, 78],
-
-        tagList: [
-            {text:'Wolf',col:'#420d28'},
-            {text:'GS1',col:'#e0a24a'},
-            {text:'GS2',col:'#775db9'}
-        ],
-
-        weapon: weaponPresets.gun
-    },
     chip: {
         name: 'Chip',
         desc: 'AUSTRALIAN PEOPLE 🤮🤮🤮🤮',
@@ -1761,17 +1739,6 @@ const characters = {
 
         weapon: weaponPresets.mounted_machine_gun
     },
-    meringue: {
-        name: 'Meringue',
-        color: [175, 184, 204],
-
-        tagList: [
-            {text:'Lynx',col:'#3f3c4e'},
-            {text:'GS2',col:'#775db9'}
-        ],
-
-        weapon: weaponPresets.gun
-    },
     // jag: {
     //     name: 'JAG',
     //     desc: '',
@@ -1799,34 +1766,6 @@ const characters = {
 
     //     weapon: weaponPresets.gun
     // },
-    glorp: {
-        name: 'Glorp',
-        color: [43, 255, 68],
-
-        tagList: [
-            {text:'Alien',col:'#185225'},
-            {text: 'GS2',col: '#775db9'},
-            {text: 'Wizlians',col:'#185225'},
-            {text: 'SUSA 2026', col: '#59a7ff'}
-        ],
-
-        unlockable: true,
-        weapon: weaponPresets.gun
-    },
-    tico: {
-        name: 'Tico',
-        color: [141, 58, 183],
-
-        tagList: [
-            {text:'Dragon',col:'#7c2f96'},
-            {text: 'GS2',col: '#775db9'},
-            {text: 'Hot Springs',col:'#7c2f96'},
-            {text: 'SUSA 2026', col: '#59a7ff'}
-        ],
-
-        unlockable: true,
-        weapon: weaponPresets.gun
-    },
     friend: {
         name: 'FRIEND',
         color: [255,255,255],
@@ -1872,6 +1811,106 @@ const characters = {
         `,
 
         weapon: weaponPresets.omnirifle
+    },
+    ych: {
+        name: 'YCH',
+        desc: 'Click the SKINS button to view more characters.',
+        color: [219, 250, 255],
+        
+        tagList: [
+            {text:'GS2',col:'#775db9'}
+        ],
+        
+        weapon: weaponPresets.gun,
+        
+        skins: [
+            {
+                name: 'car',
+                src: 'car',
+                desc: 'my name is car',
+                color: [129, 113, 106],
+                usePortrait: true,
+                useName: true,
+
+                tags: [
+                    {text:'Car',col:'#403b39'},
+                    {text:'GS1',col:'#e0a24a'},
+                    {text:'Garn47',col:'#57473d'}
+                ],
+            },
+            {
+                name: 'Krazy',
+                src: 'krazy',
+                desc: 'I know how orange cats are crazy',
+                usePortrait: true,
+                useName: true,
+                
+                color: [176, 126, 64],
+    
+                tags: [
+                    {text:'Cat',col:'#a57f4b'},
+                    {text: 'GS2',col: '#775db9'}
+                ],
+            },            {
+                name: 'Wolff',
+                src: 'wolff',
+                desc: 'BRITISH PEOPLE 🤮🤮🤮🤮',
+                usePortrait: true,
+                useName: true,
+                
+                color: [112, 86, 78],
+    
+                tags: [
+                    {text:'Wolf',col:'#420d28'},
+                    {text:'GS1',col:'#e0a24a'},
+                    {text:'GS2',col:'#775db9'}
+                ],
+            },
+
+            {
+                name: 'Meringue',
+                src: 'meringue',
+                usePortrait: true,
+                useName: true,
+
+                color: [175, 184, 204],
+
+                tags: [
+                    {text:'GS2',col:'#775db9'},
+                    {text:'Lynx',col:'#3f3c4e'},
+                ]
+            },
+            {
+                name: 'Glorp',
+                src: 'glorp',
+                usePortrait: true,
+                useName: true,
+
+                color: [43, 255, 68],
+
+                tags: [
+                    {text:'Alien',col:'#185225'},
+                    {text: 'GS2',col: '#775db9'},
+                    {text: 'Wizlians',col:'#185225'},
+                    {text: 'SUSA 2026', col: '#59a7ff'}
+                ],
+            },
+            {
+                name: 'Tico',
+                src: 'tico',
+                usePortrait: true,
+                useName: true,
+
+                color: [141, 58, 183],
+
+                tags: [
+                    {text:'Dragon',col:'#7c2f96'},
+                    {text: 'GS2',col: '#775db9'},
+                    {text: 'Hot Springs',col:'#7c2f96'},
+                    {text: 'SUSA 2026', col: '#59a7ff'}
+                ],
+            },
+        ]
     }
 }
 

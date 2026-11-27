@@ -125,11 +125,7 @@ function startMainMenu(removeStartScreen = true) {
     }
     
     if(!navigator.userAgent.includes('Firefox')) {
-        openPrompt('Browser warning','Goober Shooter 2 was made for Firefox browsers. Some issues may occur. If you notice your weapon trailing behind, you can disable <strong>Weapon easing</strong> in settings', [{text: 'I understand',onclick: closePrompt}])
-    }
-    
-    if(navigator.userAgent.includes('Firefox') && saveData.firstLogin) {
-        openPrompt('You\'re running Firefox','Goober Shooter 2 runs on a tick-based system using the setInterval function. On Firefox browsers this function does not have drift correction, so the game may run slower then expected.',[{text: 'I understand',onclick: closePrompt}])
+        openPrompt('Browser warning','Goober Shooter 2 is built using a Firefox based browser. Playing on other, non-Firefox browsers may cause issues.', [{text: 'I understand',onclick: closePrompt},{text: 'Download Firefox',onclick: () => {window.open('https://www.firefox.com/','_blank')}}])
     }
 
     for(const key of characterArray) {
@@ -345,6 +341,8 @@ function openMenu(menu) {
 
         doge('menuFF').innerText = funFacts[DeBread.randomNum(0,funFacts.length-1)]
         
+        player = createPlayer()
+
         applyFlowText(doge('menuTitle1'), 0.75)
         applyFlowText(doge('menuTitle2'), 0.75)
         if(DeBread.randomNum(1,100) === 1) {
@@ -453,34 +451,6 @@ function openMenu(menu) {
 }
 
 function renderCharacterSelect(page = 1) {
-    function updateSelectedCharacter() {
-        const character = characters[saveData.selectedCharacter]
-        doge('selectedCharacterName').innerText = `${character.name} ${saveData.stats.charactersBeaten.includes(saveData.selectedCharacter) ? '★': ''}`
-        doge('selectedCharacterDesc').innerText = character.desc ?? ''
-        doge('selectedCharacterImg').src = `graphics/characters/${saveData.selectedCharacter}PortraitLarge.png`
-        doge('selectedCharacterImgSmall').src = `graphics/characters/${saveData.selectedCharacter}Portrait.png`
-
-        doge('selectedCharacterTags').innerHTML = ''
-
-        for(const key in character.tagList) {
-            const tag = document.createElement('div')
-            tag.classList.add('selectedCharacterTag')
-            tag.innerHTML = character.tagList[key].text
-            tag.style.background = character.tagList[key].col
-            tag.style.color = character.tagList[key].textCol ?? 'white'
-
-            doge('selectedCharacterTags').append(tag)
-        }
-
-        if(character.skins) {
-            doge('characterSelectSkinsButton').style.display = 'unset'
-        } else {
-            doge('characterSelectSkinsButton').style.display = 'none'
-        }
-
-        save()
-    } updateSelectedCharacter()
-
     const pageSize = Number(doge('characterSelectContainer').getAttribute('pageSize'))
 
     doge('characterSelectContainer').innerHTML = ''
@@ -503,6 +473,10 @@ function renderCharacterSelect(page = 1) {
         box.character = key
         box.id = key + 'Button'
 
+        if(box.character === saveData.selectedCharacter) {
+            box.style.outline = '2px solid white'
+        }
+
         box.onmouseenter = () => {
             updateCharacterSelectStats(character, box)
         }
@@ -521,7 +495,8 @@ function renderCharacterSelect(page = 1) {
 
             box.style.outline = '2px solid white'
 
-            updateSelectedCharacter(box.character)
+            updateSelectedCharacter()
+            updatePageIcon()
         }
 
         if(characterUnlocked || saveData.settings.devMode) {
@@ -560,6 +535,10 @@ function renderCharacterSelect(page = 1) {
     doge('characterSelectPageNum').innerText = `Page ${page}/${Math.ceil(charactersUnlocked / pageSize)}`
 
     doge('characterSelectContainer').setAttribute('page',page ?? 1)
+
+    updateSelectedCharacter()
+
+    doge('characterSelectUnlocked').innerText = `${DeBread.round(charactersUnlocked / Object.keys(characters).length * 100,1)}% Unlocked `
 }
 
 function openCharacterSkins() {
@@ -590,12 +569,7 @@ function openCharacterSkins() {
         button.onclick = () => {
             closePrompt()
             saveData.selectedSkin = key-1
-
-            if(saveData.selectedSkin === -1) {
-                doge('selectedCharacterImgSmall').src = `graphics/characters/${saveData.selectedCharacter}Portrait.png`
-            } else {
-                doge('selectedCharacterImgSmall').src = `graphics/characters/${characters[saveData.selectedCharacter].skins[saveData.selectedSkin].src}Portrait.png`
-            }
+            updateSelectedCharacter()
         }
 
         button.onmouseenter = () => {
@@ -611,6 +585,54 @@ function openCharacterSkins() {
     }
 
     openPrompt(`${character.name}'s skins`, promptBody,[{text:'Close',onclick:closePrompt}],[300,300])
+}
+
+function updateSelectedCharacter() {
+    const character = characters[saveData.selectedCharacter]
+    doge('selectedCharacterName').innerText = `${character.name} ${saveData.stats.charactersBeaten.includes(saveData.selectedCharacter) ? '★': ''}`
+    doge('selectedCharacterDesc').innerText = character.desc ?? ''
+
+    if(saveData.selectedSkin === -1) {
+        doge('selectedCharacterImgSmall').src = `graphics/characters/${saveData.selectedCharacter}Portrait.png`
+        doge('selectedCharacterImg').src = `graphics/characters/${saveData.selectedCharacter}PortraitLarge.png`
+    } else {
+        if(character.skins[saveData.selectedSkin].useName) {
+            doge('selectedCharacterName').innerText = `${character.skins[saveData.selectedSkin].name} ${saveData.stats.charactersBeaten.includes(saveData.selectedCharacter) ? '★': ''}`
+        }
+
+        doge('selectedCharacterImgSmall').src = `graphics/characters/${characters[saveData.selectedCharacter].skins[saveData.selectedSkin].src}Portrait.png`
+
+        if(characters[saveData.selectedCharacter].skins[saveData.selectedSkin].usePortrait) {
+            doge('selectedCharacterImg').src = `graphics/characters/${characters[saveData.selectedCharacter].skins[saveData.selectedSkin].src}PortraitLarge.png`
+        } else {
+            doge('selectedCharacterImg').src = `graphics/characters/${saveData.selectedCharacter}PortraitLarge.png`
+        }
+    }
+    doge('selectedCharacterTags').innerHTML = ''
+
+    let tags
+    if(character.skins && saveData.selectedSkin > -1) {
+        tags = character.skins[saveData.selectedSkin].tags ?? character.tagList
+    } else {
+        tags = character.tagList
+    }
+    for(const key in tags) {
+        const tag = document.createElement('div')
+        tag.classList.add('selectedCharacterTag')
+        tag.innerHTML = tags[key].text
+        tag.style.background = tags[key].col
+        tag.style.color = tags[key].textCol ?? 'white'
+
+        doge('selectedCharacterTags').append(tag)
+    }
+
+    if(character.skins) {
+        doge('characterSelectSkinsButton').style.display = 'unset'
+    } else {
+        doge('characterSelectSkinsButton').style.display = 'none'
+    }
+
+    save()
 }
 
 function getRandomCharacter() {
@@ -1043,8 +1065,10 @@ function renderChallenges() {
             } else {
                 if(saveData.selectedChallenges.includes(key)) {
                     saveData.selectedChallenges.splice(saveData.selectedChallenges.indexOf(key),1)
+                    DeBread.playSound('audio/checkboxUncheck.mp3')
                 } else {
                     saveData.selectedChallenges.push(key) 
+                    DeBread.playSound('audio/checkboxCheck.mp3')
                 }
     
                 doge('gameSettingsChallenges').querySelectorAll('div').forEach(div => {
@@ -1053,6 +1077,7 @@ function renderChallenges() {
                         div.querySelector('img').style.filter = 'invert()'
                         div.querySelector('span').innerText = saveData.selectedChallenges.indexOf(div.challengeKey)+1
                         div.querySelector('span').style.scale = '1'
+
                     } else {
                         div.style.backgroundColor = 'transparent'
                         div.querySelector('img').style.filter = 'unset'
@@ -1073,11 +1098,11 @@ const creditsHTML = `
     </div>
     <span>Music Composer: <a href="https://guns.lol/bmoney.squire" target="_blank">B-Money</a></span><br>
     <span>Background Shader: From <a href="https://www.playbalatro.com/" target="_blank">Balatro</a>, rewritten by <a href="https://xemantic.github.io/shader-web-background/" target="_blank">xemantic</a></span><br>
-    <span>Addditional Textures: <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a></span><br>
-    <span>Additional SFX: </span><a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a>, <a href="https://guns.lol/bmoney.squire" target="_blank">B-Money</a><br>
+    <span>Additional Textures: <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a>, Ghosty</span><br>
+    <span>Additional SFX: </span><a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a>, <a href="https://guns.lol/bmoney.squire" target="_blank">B-Money</a>, <a href="https://yeen.town/@plagued_lore">Lore</a><br>
     <span>Playtesters: Nova, TrueSkywalkr, Dottr, <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a></span>, ExistingSelf<br>
     <span>Save filler: </span><a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a><br>
-    <span>Special thanks: </span><a href="https://yeen.town/@Chalkllate" target="_blank">Jake</a> and Drew Freeman 🔥<br>
+    <span>Special thanks: </span><a href="https://yeen.town/@Chalkllate" target="_blank">Jake</a> Bobby, and Drew Freeman 🔥<br>
     <span>💖 Supporters: Lore, xX_DeBread_H8ER_Xx</span><br>
     <button onclick="openPrompt('Character Credits', getCharacterCreditsHTML(), [{text: 'Back', onclick: () => {openPrompt('Credits', creditsHTML, [{text: 'Close', onclick: () => {closePrompt()}}], [500,375])}}], [400,500])">Characters</button>
 `
@@ -1278,6 +1303,15 @@ const creditProfiles = {
     tobyfox: {
         name: 'Toby Fox',
         socials: {}
+    },
+    ych: {
+        name: 'YCH',
+        socials: {
+            "car - Garn47 (Twitter)": 'https://twitter.com/Garn47',
+            "car - Garn47 (itch.io)": 'https://floombo.itch.io/garn47',
+            "Krazy (Bluesky)": 'https://bsky.app/profile/did:plc:eyiwixsbgexry6sybk6axcph',
+            "Glorp - HKaden (itch.io)": 'https://hkaden.itch.io/'
+        }
     }
 }
 
@@ -1297,7 +1331,6 @@ const characterCredits = {
     slip: 'slip',
     sasha: 'redjive',
     the_horse: 'debread',
-    car: 'garn',
     isaac: 'edmund',
     jasp: 'jas',
     erix: 'erix',
@@ -1305,7 +1338,6 @@ const characterCredits = {
     jake: 'chalk',
     lore: 'lore',
     crow: 'remagworc',
-    krazy: 'krazy',
     bean: 'bean',
     phoenix: 'fancyman',
     allx: 'allx',
@@ -1314,15 +1346,12 @@ const characterCredits = {
     udev: 'udev',
     snorp: 'robin',
     wasp: 'wasp',
-    wolff: 'wolff',
     chip: 'chip',
     hana: 'frommief',
     skywalkr: 'skywalkr',
-    meringue: 'fae',
-    glorp: 'kadence',
-    tico: 'corvid',
     friend: 'tobyfox',
-    tutorialist: 'debread'
+    tutorialist: 'debread',
+    ych: 'ych'
 }
 
 function getCharacterCreditsHTML() {
@@ -1393,7 +1422,7 @@ const settingsHTML = `
     <div id="settings">
         <div style="display: flex; gap: 5px; padding-bottom: 5px; border-bottom: 1px solid grey; height: 24px;">
             <button onclick="openSettingsMenu('general')">General</button>
-            <button onclick="openSettingsMenu('accessibility')">Accessibility</button>
+            <button onclick="openSettingsMenu('accessibility')">Customization</button>
             <button onclick="openSettingsMenu('performance')">Performance</button>
             <button onclick="openSettingsMenu('sound')">Sound</button>
             <button onclick="openSettingsMenu('fun')">Fun</button>
@@ -1444,6 +1473,13 @@ const settingsHTML = `
             </div>
         </div>
         <div class="settingsSection" id="settingsSection-accessibility">
+            <div class="settingsCheckboxContainer">
+                <div class="genericCheckbox" id="scb-showStyleBonuses"></div>
+                <div class="settingsCheckboxInfo">
+                    <span>Show style bonuses</span>
+                    <span>Shows specific style bonuses under the score display.</span>
+                </div>
+            </div>
             <div class="settingsRangeContainer" id="playerProjectileOpacityRangeContainer">
                 <div>
                     <span style="font-weight: 700;">Player projectile opacity: </span>
@@ -1558,6 +1594,16 @@ const settingsHTML = `
                     <span>Plinkel</span>
                 </option>
             </select>
+            <br>
+            <!--<span>Consumable voice lines:</span>
+            <select id="sdd-consumableVoiceLines">
+                <option>
+                    <span>none</span>
+                </option>
+                <option>
+                    <span>Dottr</span>
+                </option>
+            </select>-->
             <!--<div class="settingsCheckboxContainer">
                 <div class="genericCheckbox" id="scb-announceCharacter"></div>
                 <div class="settingsCheckboxInfo">
@@ -1568,6 +1614,14 @@ const settingsHTML = `
         </div>
         <div class="settingsSection" id="settingsSection-account">
             <button onclick="tryDeleteSave()">Delete Save</button>
+
+            <div class="settingsCheckboxContainer">
+                <div class="genericCheckbox" id="scb-devMode"></div>
+                <div class="settingsCheckboxInfo">
+                    <span>Dev Mode</span>
+                    <span>Displays locked characters and items.</span>
+                </div>
+            </div>
         </div>
     </div>
 `
@@ -1600,6 +1654,7 @@ function openSettings() {
 
             updateSettings()
             save()
+            updateUI()
         }
     })
 
@@ -1718,6 +1773,7 @@ const collectionHTML = `
         <button onclick="renderCollectionItems(upgrades, saveData.stats.collection.items, 'upgrades')">Items</button>
         <button onclick="renderCollectionItems(powerItems, saveData.stats.collection.powerItems, 'powerItems')">Power Items</button>
         <button onclick="renderCollectionItems(elixirs, saveData.stats.collection.elixirs, 'elixirs')">Elixirs</button>
+        <button onclick="renderCollectionItems(consumables, saveData.stats.collection.consumables, 'consumables')">Consumables</button>
         <button onclick="renderCollectionCharacters()">Characters</button>
     </div>
     <div id="collectionList">

@@ -462,6 +462,51 @@ const enemies = {
             createExplosion([...enemy.data.centerPos],100,50,50,false,[[161,119],[255,205],[255,255]])
         }
     },
+    experiment: {
+        name: 'Experiment',
+        desc: 'A small, stationary enemy that bursts into many projectiles.',
+        color: [130, 68, 91],
+        size: 25,
+        health: 100,
+        speed: 0,
+        credits: 25,
+        regen: 0.1,
+        mounted: true,
+
+        onSpawn: enemy => {
+            enemy.ticksActive = 0
+        },
+
+        tick: enemy => {
+            enemy.ticksActive++
+            
+            addStyles(enemy, {
+                width: `${25 + enemy.ticksActive / 4}px`,
+                height: `${25 + enemy.ticksActive / 4}px`,
+                borderRadius: `${enemy.ticksActive / 6}px`
+            })
+
+            if(enemy.ticksActive > 200) {
+                for(let i = 0; i < DeBread.randomNum(20,30); i++) {
+                    createProjectile(
+                        1,
+                        [...enemy.data.pos],
+                        DeBread.randomNum(0,Math.PI*2,10),
+                        {
+                            damage: DeBread.randomNum(10,30),
+                            speed: DeBread.randomNum(2,10),
+                            speedDiv: 1.05,
+                            size: DeBread.randomNum(7,15),
+                            range: DeBread.randomNum(75,100),
+                        },
+                        [player.elem],
+                    )
+                }
+                
+                enemy.data.kill()
+            }
+        }
+    },
     nucliest: {
         name: 'Nucliest',
         desc: 'A stationary enemy that fires radioactive bouncy ammo.',
@@ -965,7 +1010,13 @@ const enemies = {
         },
 
         onSpawn: enemy => {
-            DeBread.easeShake(enemy, 20, 0, -0.1)
+            enemy.ticksActive = 0
+        },
+
+        tick: enemy => {
+            const shake = enemy.ticksActive / 4
+            enemy.style.translate = `calc(-50% + ${DeBread.randomNum(-shake,shake)}px) calc(-50% + ${DeBread.randomNum(-shake,shake)}px)`
+            enemy.ticksActive++
         }
     },
     tutorialistDeath: {
@@ -1005,7 +1056,7 @@ const enemies = {
 
             if(enemy.ticksActive < 140) {
                 const shakeAmount = enemy.ticksActive / 25
-                enemy.style.translate = `${DeBread.randomNum(-shakeAmount,shakeAmount,10)}px ${DeBread.randomNum(-shakeAmount,shakeAmount,10)}px`
+                enemy.style.translate = `calc(-50% + ${DeBread.randomNum(-shakeAmount,shakeAmount,10)}px) calc(-50% + ${DeBread.randomNum(-shakeAmount,shakeAmount,10)}px)`
     
                 const randomParticleAngle = DeBread.randomNum(0,Math.PI*2,10)
                 const particleDistance = 250
@@ -1037,7 +1088,7 @@ const enemies = {
             }
 
             if(enemy.ticksActive === 140) {
-                enemy.style.translate = `0 0`
+                enemy.style.translate = `-50% -50%`
                 enemy.implosion.remove()
             }
 
@@ -1093,7 +1144,7 @@ const enemies = {
                 }
 
                 const shakeAmount = 2
-                enemy.style.translate = `${DeBread.randomNum(-shakeAmount,shakeAmount,10)}px ${DeBread.randomNum(-shakeAmount,shakeAmount,10)}px`
+                enemy.style.translate = `calc(-50% + ${DeBread.randomNum(-shakeAmount,shakeAmount,10)}px) calc(-50% + ${DeBread.randomNum(-shakeAmount,shakeAmount,10)}px)`
                 enemy.beamContainer.style.scale = `${DeBread.randomNum(0.9,1.1,10)} 1`
                 
                 enemy.beamContainer.style.filter = `drop-shadow(0px 0px ${(enemy.ticksActive - 175) / 25}px white)`
@@ -1363,7 +1414,7 @@ const minibosses = {
                 { //Fire
                     duration: 25,
                     do: boss => {
-                        const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                        const projPos = [...boss.data.pos]
                         const projAngle = Math.atan2(
                             projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                             projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -1441,7 +1492,7 @@ const minibosses = {
                                     for(let i = 0; i < 10; i++) {
                                         createProjectile(1,[...boss.data.centerPos],(Math.PI * 2 / 10) * i + randomAngleOffset, projData, [player.elem], boss.data)
                                     }
-                                }, 25 * i))
+                                }, 25 * i) * player.stats.enemy.speedMult)
                             }
                         }, 25))
                     }
@@ -1502,7 +1553,7 @@ const minibosses = {
             { //Fire
                 duration: 25,
                 do: boss => {
-                    const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                    const projPos = [...boss.data.pos]
                     const projAngle = Math.atan2(
                         projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                         projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -1630,7 +1681,7 @@ const minibosses = {
                 do: boss => {
                     for(let i = 0; i < 10; i++) {
                         boss.data.timeouts.push(createTimeout(() => {
-                            const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                            const projPos = [...boss.data.pos]
                             const projAngle = Math.atan2(
                                 projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                                 projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -1655,7 +1706,7 @@ const minibosses = {
             { //Fire
                 duration: 25,
                 do: boss => {
-                    const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                    const projPos = [...boss.data.pos]
                     const projAngle = Math.atan2(
                         projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                         projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -1731,7 +1782,7 @@ const minibosses = {
             }
 
             if(boss.data.isHoldingPlayer) {
-                player.pos = [boss.data.pos[0], boss.data.pos[1] - 25]
+                player.pos = [boss.data.pos[0] - boss.offsetWidth / 2, boss.data.pos[1] - player.stats.player.size]
                 const angle = Math.atan2(
                     boss.data.randomTargetPos[1] - boss.data.centerPos[1],
                     boss.data.randomTargetPos[0] - boss.data.centerPos[0]
@@ -1761,6 +1812,8 @@ const minibosses = {
                         angle: randomAngle + Math.PI,
                         div: 1.1
                     })
+
+                    player.applyStatusEffect('headache',250,'add')
                 }
             } else {
                 boss.data.dirVels.push({
@@ -1911,7 +1964,7 @@ const minibosses = {
             { //Fire
                 duration: 25,
                 do: boss => {
-                    const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                    const projPos = [...boss.data.pos]
                     const projAngle = Math.atan2(
                         projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                         projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -1937,7 +1990,7 @@ const minibosses = {
                 do: boss => {
                     for(let i = 0; i < 3; i++) {
                         boss.data.timeouts.push(createTimeout(() => {
-                            const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                            const projPos = [...boss.data.pos]
                             const projAngle = Math.atan2(
                                 projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight + DeBread.randomNum(-75,75)),
                                 projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth + DeBread.randomNum(-75,75)),
@@ -2115,7 +2168,7 @@ const minibosses = {
             { //Fire
                 duration: 25,
                 do: boss => {
-                    const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                    const projPos = [...boss.data.pos]
                     const projAngle = Math.atan2(
                         projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                         projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -2143,7 +2196,7 @@ const minibosses = {
                 do: boss => {
                     for(let i = 0; i < 3; i++) {
                         boss.data.timeouts.push(createTimeout(() => {
-                            const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                            const projPos = [...boss.data.pos]
                             const projAngle = Math.atan2(
                                 projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight + DeBread.randomNum(-75,75)),
                                 projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth + DeBread.randomNum(-75,75)),
@@ -2251,7 +2304,7 @@ const minibosses = {
             { //Fire
                 duration: 25,
                 do: boss => {
-                    const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                    const projPos = [...boss.data.pos]
                     const projAngle = Math.atan2(
                         projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                         projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -2441,7 +2494,7 @@ const minibosses = {
                 do: boss => {
                     for(let i = 0; i < 10; i++) {
                         boss.data.timeouts.push(createTimeout(() => {
-                            const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                            const projPos = [...boss.data.pos]
                             const projAngle = Math.atan2(
                                 DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight) - projPos[1],
                                 DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth) - projPos[0],
@@ -2462,7 +2515,7 @@ const minibosses = {
                 do: boss => {
                     for(let i = 0; i < 2; i++) {
                         boss.data.timeouts.push(createTimeout(() => {
-                            const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                            const projPos = [...boss.data.pos]
                             const projAngle = Math.atan2(
                                 projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                                 projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -2574,7 +2627,7 @@ const minibosses = {
             { //Fire
                 duration: 50,
                 do: boss => {
-                    const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                    const projPos = [...boss.data.pos]
                     const projAngle = Math.atan2(
                         projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                         projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -2727,7 +2780,7 @@ const minibosses = {
             { //Fire
                 duration: 25,
                 do: boss => {
-                    const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                    const projPos = [...boss.data.pos]
                     const projAngle = Math.atan2(
                         projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                         projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -2745,6 +2798,85 @@ const minibosses = {
             },
         ]
     },
+    cancerous_rodent: {
+        name: 'CANCEROUS RODENT',
+        health: 20,
+        size: 15,
+        color: [0, 150, 0],
+        boss: true,
+        miniboss: true,
+        speed: 0.5,
+        weight: Infinity,
+        dontFinishBossWave: true,
+
+        moves: [
+            {
+                duration: 10,
+                do: boss => {}
+            }
+        ],
+
+        onDeath: boss => {
+            createTimeout(() => {
+                spawnEnemy(
+                    [...boss.data.centerPos],
+                    minibosses.very_cancerous_rodent,
+                    Math.ceil(player.wave / 10),
+                )
+            }, 100)
+        }
+    },
+    very_cancerous_rodent: {
+        name: 'VERY CANCEROUS RODENT',
+        health: 500,
+        size: 50,
+        color: [0,150,0],
+        boss: true,
+        miniboss: true,
+        speed: 0.5,
+        weight: Infinity,
+        notNatural: true,
+
+        poisonField: {
+            size: 100,
+            damage: 25,
+            rate: 10,
+        },
+
+        moves: [
+            {
+                duration: 100,
+                do: boss => {
+                    for(let i = 0; i < 3; i++) {
+                        createTimeout(() => {
+                            const dx = boss.data.centerPos[0] - player.centerPos[0]
+                            const dy = boss.data.centerPos[1] - player.centerPos[1]
+
+                            const angle = Math.atan2(dy, dx)
+
+                            const proj = createProjectile(
+                                1,
+                                [...boss.data.centerPos],
+                                angle,
+                                {
+                                    size: 10,
+                                    speed: 3,
+                                    magnetStrength: 0.5,
+                                    damage: 10,
+                                    explosionSize: 100,
+                                    radiationSize: 50,
+                                    range: 250,
+                                },
+                                [player.elem]
+                            )
+
+                            proj.style.backgroundColor = 'rgb(0,150,0)'
+                        }, i * 10)
+                    }
+                }
+            }
+        ]
+    }
 }
 
 const bosses = {
@@ -2821,13 +2953,13 @@ const bosses = {
             shadow.style.setProperty('--shadowY',DeBread.randomNum(-25,25)+'px')
             shadow.classList.add('tutorialistShadow')
             addStyles(shadow, {
-                left: boss.data.pos[0]+'px',
-                top: boss.data.pos[1]+'px',
+                left: boss.data.pos[0] - boss.offsetWidth / 2+'px',
+                top: boss.data.pos[1] - boss.offsetWidth / 2+'px',
                 width: '36px',
                 height: '36px',
                 backgroundSize: '36px 36px',
                 opacity: '0.25',
-                zIndex: '0'
+                zIndex: '0',
             })
 
             doge('area').append(shadow)
@@ -2866,8 +2998,8 @@ const bosses = {
                     duration: 25,
                     do: boss => {
                         const playerAngle = Math.atan2(
-                            player.centerPos[1] - boss.data.centerPos[1],
-                            player.centerPos[0] - boss.data.centerPos[0]
+                            player.centerPos[1] - boss.data.pos[1],
+                            player.centerPos[0] - boss.data.pos[0]
                         )
     
                         boss.data.dirVels.push({
@@ -2881,8 +3013,8 @@ const bosses = {
                     duration: 50,
                     do: boss => {
                         const playerAngle = Math.atan2(
-                            player.centerPos[1] - boss.data.centerPos[1],
-                            player.centerPos[0] - boss.data.centerPos[0]
+                            player.centerPos[1] - boss.data.pos[1],
+                            player.centerPos[0] - boss.data.pos[0]
                         )
     
                         boss.data.dirVels.push({
@@ -2895,7 +3027,7 @@ const bosses = {
                 { //Fire
                     duration: 25,
                     do: boss => {
-                        const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                        const projPos = [...boss.data.pos]
                         const projAngle = Math.atan2(
                             projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                             projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -2910,8 +3042,8 @@ const bosses = {
                         createProjectile(1, [...projPos], projAngle, projData, [player.elem], boss.data)
     
                         const playerAngle = Math.atan2(
-                            player.centerPos[1] - boss.data.centerPos[1],
-                            player.centerPos[0] - boss.data.centerPos[0]
+                            player.centerPos[1] - boss.data.pos[1],
+                            player.centerPos[0] - boss.data.pos[0]
                         )
     
                         boss.data.dirVels.push({
@@ -2926,7 +3058,7 @@ const bosses = {
                     do: boss => {
                         for(let i = 0; i < 5; i++) {
                             boss.data.timeouts.push(createTimeout(() => {
-                                const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                                const projPos = [...boss.data.pos]
                                 const projAngle = Math.atan2(
                                     projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                                     projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -2952,7 +3084,6 @@ const bosses = {
                 { //Servant
                     duration: 100,
                     do: boss => {
-                        let servants = 1
                         let randomServant = DeBread.randomNum(0,1)
     
                         const servantData = enemies.tutorialistServant
@@ -2966,8 +3097,8 @@ const bosses = {
                     duration: 150,
                     do: boss => {
                         const playerAngle = Math.atan2(
-                            player.centerPos[1] - boss.data.centerPos[1],
-                            player.centerPos[0] - boss.data.centerPos[0]
+                            player.centerPos[1] - boss.data.pos[1],
+                            player.centerPos[0] - boss.data.pos[0]
                         )
     
                         boss.data.dirVels.push({
@@ -2987,7 +3118,7 @@ const bosses = {
                                         range: 100,
                                     }
                                     for(let x = 0; x < 10; x++) {
-                                        createProjectile(1,[...boss.data.centerPos],(Math.PI * 2 / 10) * x, projData, [player.elem], boss.data)
+                                        createProjectile(1,[...boss.data.pos],(Math.PI * 2 / 10) * x, projData, [player.elem], boss.data)
                                     }
                                 }, 5 * i))
                             }
@@ -2997,7 +3128,7 @@ const bosses = {
                 { //Fire homing
                     duration: 100,
                     do: boss => {
-                        const projPos = [boss.data.pos[0] + (boss.data.size)/2, boss.data.pos[1] + (boss.data.size)/2]
+                        const projPos = [...boss.data.pos]
                         const projAngle = Math.atan2(
                             projPos[1] - DeBread.randomNum(boss.data.target.pos[1], boss.data.target.pos[1] + boss.data.target.elem.offsetHeight),
                             projPos[0] - DeBread.randomNum(boss.data.target.pos[0], boss.data.target.pos[0] + boss.data.target.elem.offsetWidth),
@@ -3198,7 +3329,6 @@ const bosses = {
                     },
 
                     do: boss => {
-                        let servants = 1
                         let randomServant = DeBread.randomNum(0,1)
     
                         const servantData = enemies.tutorialistServant
@@ -3281,10 +3411,7 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
         armor: 1,
         
         pos: [...pos],
-        centerPos: [
-            pos[0]+(data.size * sizeMult[0])/2,
-            pos[1]+(data.size * sizeMult[1])/2
-        ],
+        centerPos: [...pos],
         size: extraData.size ?? data.size,
         weight: data.weight ?? 1,
 
@@ -3330,6 +3457,7 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
         borderRadius: '5px',
         zIndex: '6',
         backgroundColor: `rgb(${data.color})`,
+        translate: '-50% -50%',
         boxShadow: 'inset 0px 0px 0px 2px transparent',
         animation: 'enemyWait 1s ease-in-out infinite forwards, enemyIn 500ms cubic-bezier(0,1,.5,1) 1 forwards',
         transition: `left linear ${e.gameUpdateInterval}ms, top linear ${e.gameUpdateInterval}ms, background-color ease-in-out 1s`
@@ -3455,8 +3583,8 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
             if(enemyData.target && isColliding(enemy, enemyData.target.elem) && !enemyData.data.noTargetCollision) {
                 const angle = Math.atan2(enemyData.target.centerPos[1] - enemyData.centerPos[1], enemyData.target.centerPos[0] - enemyData.centerPos[0])
                 const distance = Math.sqrt(
-                    Math.pow(enemyData.pos[0] - enemyData.target.pos[0],2) + 
-                    Math.pow(enemyData.pos[1] - enemyData.target.pos[1],2)
+                    Math.pow(enemyData.centerPos[0] - enemyData.target.centerPos[0],2) + 
+                    Math.pow(enemyData.centerPos[1] - enemyData.target.centerPos[1],2)
                 )
     
                 const overlap = (enemyData.size - distance) / 10
@@ -3496,10 +3624,11 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
             }
         }
 
-        if(enemyData.pos[0] < 0) enemyData.pos[0] = 0
-        if(enemyData.pos[1] < 0) enemyData.pos[1] = 0
-        if(enemyData.pos[0] > doge('area').offsetWidth - enemyData.size) enemyData.pos[0] = doge('area').offsetWidth - enemyData.size
-        if(enemyData.pos[1] > doge('area').offsetHeight - enemyData.size) enemyData.pos[1] = doge('area').offsetHeight - enemyData.size
+        //Keep enemy in-bounds
+        if(enemyData.pos[0] - (enemy.offsetWidth / 2) < 0) enemyData.pos[0] = enemy.offsetWidth / 2
+        if(enemyData.pos[1] - (enemy.offsetHeight / 2) < 0) enemyData.pos[1] = enemy.offsetHeight / 2
+        if(enemyData.pos[0] + (enemy.offsetWidth / 2) > doge('area').offsetWidth) enemyData.pos[0] = doge('area').offsetWidth - (enemy.offsetWidth / 2)
+        if(enemyData.pos[1] + (enemy.offsetHeight / 2) > doge('area').offsetHeight) enemyData.pos[1] = doge('area').offsetHeight - (enemy.offsetHeight / 2)
 
         //Poison fields
         if(data.poisonField && enemyData.active) {
@@ -3586,7 +3715,7 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
             left: enemyData.pos[0]+'px',
             top: enemyData.pos[1]+'px'
         })
-        enemyData.centerPos = [enemyData.pos[0]+enemy.offsetWidth/2,enemyData.pos[1]+enemy.offsetHeight/2]
+        enemyData.centerPos = [...enemyData.pos] //This is old stuff
 
         if(e.gameUpdates - enemyData.lastSfxDate > 200 && DeBread.randomNum(1,100) === 1) {
             if(saveData.settings.enemyVoiceLines !== 'none') {
@@ -3603,7 +3732,7 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
         if(enemyData.isBleeding && enemyData.ticks % 5 === 0) {
             createParticle(
                 0,
-                [DeBread.randomNum(enemyData.pos[0], enemyData.pos[0] + enemyData.size),DeBread.randomNum(enemyData.pos[1], enemyData.pos[1] + enemyData.size)],
+                [DeBread.randomNum(enemyData.pos[0] - enemyData.size / 2, enemyData.pos[0] + enemyData.size / 2),DeBread.randomNum(enemyData.pos[1] - enemyData.size / 2, enemyData.pos[1] + enemyData.size / 2)],
                 1,
                 0.95,
                 Math.PI / 2,
@@ -3668,7 +3797,7 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
 
         enemy.shoot = () => {
             if(player.alive && enemyData.target && enemyData.active) {
-                const projPos = [enemyData.pos[0] + (enemyData.size * sizeMult[0])/2, enemyData.pos[1] + (enemyData.size * sizeMult[1])/2]
+                const projPos = [...enemyData.pos]
                 const projAngle = Math.atan2(
                     projPos[1] - DeBread.randomNum(enemyData.target.pos[1], enemyData.target.pos[1] + enemyData.target.elem.offsetHeight),
                     projPos[0] - DeBread.randomNum(enemyData.target.pos[0], enemyData.target.pos[0] + enemyData.target.elem.offsetWidth),
@@ -3865,6 +3994,22 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
                 }
             }
 
+            if(player.stats.enemy.coinChance > 0) {
+                function getCoin() {
+                    if(elems.pickups.length > 100) {
+                        player.getMoney([1,5,10,25,100][getWeightedChance([100,50,20,5,1])])
+                    } else {
+                        pickups.coin(getWeightedChance([100,50,20,5,1]),[...enemyData.centerPos],5,1)
+                    }
+                }
+    
+                for(let i = 0; i < Math.floor(player.stats.enemy.coinChance / 100); i++) {
+                    getCoin()
+                }
+                if(DeBread.randomNum(1,100) <= player.stats.enemy.coinChance - Math.floor(player.stats.enemy.coinChance / 100) * 100) {
+                    getCoin()
+                }
+            }
 
             function dropFloorItem() {
                 const randomItem = getRandomItem()
@@ -3892,7 +4037,8 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
             }
 
             if(player.stats.player.enableWisps) {
-                const damage = Math.max(data.meleeDamage ?? 0, data.projectile?.damage ?? 0, data.explosive?.damage ?? 0)
+                let damage = Math.max(data.meleeDamage ?? 0, data.projectile?.damage ?? 0, data.explosive?.damage ?? 0)
+                if(damage === 0) {damage = Math.min(data.health / 10, 10000)}
                 const proj = createProjectile(
                     1,
                     [...enemy.data.centerPos],
@@ -3930,6 +4076,10 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
                 )
 
                 proj.style.backgroundColor = `rgb(${data.color})`
+            }
+
+            for(func of player.onEnemyDeath) {
+                func(enemy)
             }
             
             enemy.remove()
@@ -4040,8 +4190,10 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
     enemy.data.radiate = () => {
         enemyData.isRadiated = true
 
-        enemy.querySelector('.enemyLevel').style.animation = 'rainbowGlow 1s linear infinite forwards'
-        enemy.querySelector('.enemyLevel').innerText = parseInt(enemy.querySelector('.enemyLevel').innerText) + 5 
+        if(enemy.querySelector('.enemyLevel')) {
+            enemy.querySelector('.enemyLevel').style.animation = 'rainbowGlow 1s linear infinite forwards'
+            enemy.querySelector('.enemyLevel').innerText = parseInt(enemy.querySelector('.enemyLevel').innerText) + 5 
+        }
         enemyData.maxHealth *= 1.25
         enemyData.speedMult *= 1.1
         enemyData.health = enemyData.maxHealth
@@ -4077,9 +4229,7 @@ function spawnWave(wave, poor) {
     player.perfectWave = true
 
     if(saveData.selectedChallenges.includes('boss_rush')) {
-        const bossKey = DeBread.randomNum(0, Object.keys(minibosses).length - 1)
-        const boss = minibosses[Object.keys(minibosses)[bossKey]]
-
+        const boss = getRandomEnemy(minibosses)
         boss.dontFinishBossWave = true
 
         boss.health *= (wave / 10)
@@ -4202,8 +4352,9 @@ function progressWave(portal) {
             if(elems.enemies.length === 0 && e.gameUpdates - player.lastKillDate > 100) {
                 if(player.wave % 100 === 0 && player.allowBosses) {
                     player.fightingBoss = true
-                    const bossKey = DeBread.randomNum(0, Object.keys(bosses).length - 1)
-                    const boss = bosses[Object.keys(bosses)[bossKey]]
+
+                    const boss = getRandomEnemy(bosses)
+
                     startLargeBossSequence(
                         {
                             name: characters[saveData.selectedCharacter].name,
@@ -4226,8 +4377,7 @@ function progressWave(portal) {
                     updateUI()
                 } else if(player.wave % player.bossInterval === 0 && player.allowMinibosses) {
                     player.fightingBoss = true
-                    const bossKey = DeBread.randomNum(0, Object.keys(minibosses).length - 1)
-                    const boss = minibosses[Object.keys(minibosses)[bossKey]]
+                    const boss = getRandomEnemy(minibosses)
                     startBossSequence(
                         {
                             name: characters[saveData.selectedCharacter].name,
@@ -4369,4 +4519,16 @@ function startLargeBossSequence(playerData = {}, opponentData = {}) {
             }, 100)
         }, 200)
     }, 100)
+}
+
+function getRandomEnemy(list) {
+    let enemyChosen = false
+    while(!enemyChosen) {
+        const randomEnemy = list[Object.keys(list)[DeBread.randomNum(0,Object.keys(list).length-1)]]
+
+        if(!randomEnemy.notNatural) {
+            enemyChosen = true
+            return randomEnemy
+        }
+    }
 }

@@ -408,11 +408,27 @@ function applyFlowText(elem,speedMult = 1) {
 
 function getWeightedChance(weights) {
     const total = weights.reduce((a, b) => a + b, 0)
-    let randomNum = DeBread.randomNum(0, total, 100)
+    if(total > 0) {
+        let randomNum = DeBread.randomNum(0, total, 100)
+    
+        for (let i = 0; i < weights.length; i++) {
+            if (randomNum < weights[i]) return i
+            randomNum -= weights[i]
+        }
+    } else {
+        return DeBread.randomNum(0,weights.length-1)
+    }
+}
 
-    for (let i = 0; i < weights.length; i++) {
-        if (randomNum < weights[i]) return i
-        randomNum -= weights[i]
+function getRandom(arr, blacklist = []) {
+    let picked = false
+
+    while(!picked) {
+        const randomKey = Object.keys(arr)[DeBread.randomNum(0,Object.keys(arr).length-1)]
+
+        if(!blacklist.includes(randomKey)) {
+            return arr[randomKey]
+        }
     }
 }
 

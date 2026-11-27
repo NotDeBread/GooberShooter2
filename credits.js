@@ -78,7 +78,6 @@ const dialogues = {
                         progressFunction()
                         progressFunction()
                         startDialogueSequence(dialogues.fellaSkills)
-                        getAchievement('SkillsUSA')
                         saveData.hasTalkedToFella = true
                     }
                 },

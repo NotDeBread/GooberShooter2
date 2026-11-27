@@ -23,6 +23,8 @@ function createPlayer() {
         timesHit: 0,
         bossInterval: 25,
 
+        texturePos: [0,0],
+
         isCharging: false,
         chargeStartDate: 0,
         chargeDmgMult: 1,
@@ -37,6 +39,9 @@ function createPlayer() {
         hardDamage: 0,
         power: 0,
         rerolls: 0,
+
+        ccm: 0,
+        lastCcmIncrease: 0,
 
         onFire: false,
         crispiness: 0,
@@ -61,11 +66,10 @@ function createPlayer() {
         lastHitDate: 0,
         lastHardDamageHitDate: 0,
 
-        consumables: [],
         powerItem: undefined,
         secondaryPowerItem: powerItems[5].empty,
-        maxConsumables: 1,
-        selectedConsumable: 0,
+        consumable: undefined,
+        lastUsedConsumable: undefined,
 
         statusEffects: [],
 
@@ -73,6 +77,7 @@ function createPlayer() {
         lastGrazeDate: 0,
 
         canUsePowerItem: true,
+        canUseConsumable: true,
 
         bossAreaSize: 0,
 
@@ -99,6 +104,7 @@ function createPlayer() {
             90, //Item
             5, //Power item
             5, //Elixir
+            15, //Consumables
         ],
 
         shopWeightMults: [
@@ -116,8 +122,6 @@ function createPlayer() {
 
         moneyBonusQueue: [],
         
-        onShoot: () => {},
-
         visibleStats: [
             'player-speed',
             'bullet-damage',
@@ -138,13 +142,13 @@ function createPlayer() {
                 immunityTime: 5, //How long (in ticks) the player becomes immune after being hit.
                 speed: 5, //The max speed the player can move.
                 speedStep: 2.5, //The amount the player velocity changes every tick to reach the target speed value.
+                speedMax: 10,
                 size: 36, //Player size. (in pixels)
 
                 maxHealth: 100, //Max player health.
                 healthRegen: 0,
                 healthDecay: 0,
                 armor: 1,
-                pickupRange: 0, //How strong pickups are attracted towards the player.
                 cannotHeal: 0,
                 obscuredHealth: 0,
 
@@ -197,7 +201,13 @@ function createPlayer() {
 
                 static: 0,
 
+                consumableCloneChance: 0,
+
                 enableWisps: false,
+
+                shadow: 0,
+                enemyProjSpeedMult: 1,
+                playerProjSpeedMult: 1,
             },
 
             shop: {
@@ -323,16 +333,22 @@ function createPlayer() {
                 burstInterval: 4,
 
                 slipReload: false,
+
+                areaShake: 0,
+                sfx: 'audio/shoot.mp3',
+                reloadSfx: 'audio/reload-full.mp3'
             },
             enemy: {
                 levelIncrease: 0, //How many levels enemies are offset by.
                 speedMult: 1, //How much enemy speed is multiplied by. This also effects shot and melee cooldowns.
                 moneyMult: 1, //How much the amount of money an enemy drops is multiplied by.
+                coinChance: 0,
                 itemChance: 0, //The chance that an item drops from enemies after they are killed.
                 candyChance: 0, //The chance that a candy drops from enemies after they are killed.
             },
             misc: {
                 areaSize: 500,
+                areaDistortion: 0,
                 waveInterval: 1000, //How long (in ticks) between each wave spawning.
                 waveMoneyMult: 1,
                 horseWeapon: false,
@@ -408,6 +424,10 @@ function createPlayer() {
                         setTimeout(() => {
                             player.elem.style.animation = 'playerHit 250ms ease-out 1 forwards'
                         }, e.gameUpdateInterval)
+
+                        for(func of player.onDamage) {
+                            func()
+                        }
                     }
                 } else if(amount < 0) { //Heal
                     let idolAlive = false
@@ -449,6 +469,10 @@ function createPlayer() {
                     if(!idolAlive) {
                         player.health -= amount
                     }
+
+                    for(func of player.onHeal) {
+                        func()
+                    }
                 }
                 
                 player.health = Math.max(0,Math.min(player.health,player.stats.player.maxHealth - player.hardDamage))
@@ -482,7 +506,9 @@ function createPlayer() {
 
         kill: () => {
             if(player.alive && saveData.gameSettings.gamemode < 2) {
-                player.onDeath?.()
+                for(func of player.onDeath) {
+                    func()
+                }
 
                 player.elem.style.opacity = '0'
                 doge('weapon').style.opacity = '0'
@@ -649,6 +675,10 @@ function createPlayer() {
                         projectileHit = true
                         projectile.onParry(projectile)
 
+                        for(func of player.onParry) {
+                            func(projectile)
+                        }
+
                         const parryEffect = document.createElement('div')
                         addStyles(parryEffect, {
                             position: 'absolute',
@@ -772,12 +802,8 @@ function createPlayer() {
 
         usePowerItem: () => {
             if(player.powerItem && player.canUsePowerItem) {
-                let requirementPassed = true
-                if(player.powerItem.requirement) {
-                    if(!player.powerItem.requirement()) {
-                        requirementPassed = false
-                    }
-                }
+                let requirementPassed = player.powerItem?.useRequirement?.() ?? true
+                
                 if(player.power >= player.powerItem.charge && requirementPassed || saveData.gameSettings.gamemode === 2) {
                     let repeats = player.stats.player.powerItemRepeats+1
                     repeats += Math.floor(player.stats.player.powerItemRepeatChance / 100)
@@ -786,9 +812,13 @@ function createPlayer() {
                         repeats++
                     }
 
+                    if(player.powerItem.ignoreRepeats) {
+                        repeats = 1
+                    }
+
                     for(let i = 0; i < repeats; i++) {
                         createTimeout(() => {
-                            player.powerItem.use()
+                            player.powerItem.use(player.powerItem)
                         }, (10 / repeats) * i)
                     }
                     player.getPower(-player.powerItem.charge, true)
@@ -798,15 +828,57 @@ function createPlayer() {
                         doge('powerItem').style.animation = 'powerItemPulse 500ms ease-out 1 forwards'
                     })
 
-                    if(player.tutorial.stage === 26) {
+                    if(player.tutorial.stage === 27) {
                         player.tutorial.goalValue++
                         updateTutorialGoal()
+                    }
+
+                    for(func of player.onPowerItemUse) {
+                        func(player.powerItem)
                     }
                 }
 
                 if(player.power < player.powerItem.charge && saveData.gameSettings.gamemode !== 2) {
                     DeBread.shake(doge('powerContainer'),10,10,0,250)
                 }
+            }
+        },
+
+        getCcm: (amount) => {
+            player.ccm = Math.max(Math.min(player.ccm + amount,100),0)
+            updateUI()
+
+            if(amount > 0) {
+                player.lastCcmIncrease = e.gameUpdates
+            }
+        },
+
+        useConsumable: () => {            
+            if((player.consumable.useRequirement?.() ?? true) && player.canUseConsumable) {
+                if(!player.consumable.ignoreLastUsed) {
+                    player.lastUsedConsumable = player.consumable
+                }
+                player.consumable.use()
+                for(let i = 0; i < Math.floor(player.stats.player.consumableCloneChance / 100); i++) {
+                    createFloorConsumable([...player.centerPos],player.consumable)
+                }
+    
+                if(DeBread.randomNum(1,100) < player.stats.player.consumableCloneChance % 100) {
+                    createFloorConsumable([...player.centerPos],player.consumable)
+                }
+    
+                for(func of player.onConsumableUse) {
+                    func(player.consumable)
+                }
+    
+                player.consumable = undefined
+    
+                if(player.tutorial.stage === 29) {
+                    player.tutorial.goalValue++
+                    updateTutorialGoal()
+                }
+
+                updateUI()
             }
         },
 
@@ -977,22 +1049,52 @@ function createPlayer() {
                     playerHas.duration += duration
                 }
             } else {
-                statusEffects[id].apply()
+                const data = statusEffects[id].apply()
                 player.statusEffects.push({
                     duration: duration,
-                    end: statusEffects[id].remove,
+                    end: () => {statusEffects[id].remove(data)},
                     class: id,
                 })
             }
         },
 
+        statUp: () => {
+            const randomStats = [
+                ['player','speed','+=0.1'],
+                ['player','maxHealth','+=10'],
+                ['player','maxPower','+=1'],
+                ['player','grazeSize','+=0.1'],
+                ['shop','luck','+=0.5'],
+                ['bullet','damage','+=1'],
+                ['bullet','shotCooldown','*=0.95'],
+                ['bullet','range','+=5'],
+                ['bullet','critChance','+=5'],
+                ['bullet','critDamageMult','+=0.1'],
+                ['melee','damage','+=2'],
+                ['melee','cooldown','*=0.95'],
+                ['melee','heal','+=1'],
+                ['ammo','max','+=1'],
+                ['ammo','reloadSpeed','*=0.95'],
+            ]
+
+            const randomStat = randomStats[DeBread.randomNum(0,randomStats.length-1)]
+            modifyStat([randomStat[0],randomStat[1]], randomStat[2])
+        },
+
         //Events
         leftClickEvents: [],
         shootRequirement: () => {return true},
-        onShoot: () => {},
+        onShoot: [],
         onWaveIncrease: [],
-        onDeath: () => {},
-        onReloadFinish: () => {},
+        onDamage: [],
+        onHeal: [],
+        onDeath: [],
+        onReloadFinish: [],
+        onEnemyDeath: [],
+        onParry: [],
+        onPickupCollected: [],
+        onConsumableUse: [],
+        onPowerItemUse: [],
     }
 }
 let player = createPlayer()
@@ -1285,6 +1387,8 @@ function startGame() {
         progressTutorial()
 
         player.canUsePowerItem = false
+        player.canUseConsumable = false
+        player.stats.player.powerGainMult = 0
         tutorialistInterval = setInterval(() => {
             const shadow = document.createElement('div')
             shadow.style.setProperty('--shadowX',DeBread.randomNum(-25,25)+'px')
@@ -1369,7 +1473,11 @@ const weapons = {
                             )
                             
                             if(!player.stats.bullet.silentShot) {
-                                DeBread.playSound('audio/shoot.mp3', DeBread.randomNum(0.95,1.05,5), false)
+                                DeBread.playSound(player.stats.ammo.sfx, DeBread.randomNum(0.95,1.05,5), false)
+
+                                if(player.stats.ammo.areaShake > 0 && player.stats.misc.areaDistortion <= 0) {
+                                    DeBread.shake(doge('area'),20,Math.cos(bulletAngle)*player.stats.ammo.areaShake,Math.sin(bulletAngle)*player.stats.ammo.areaShake,200)
+                                }
                             }
             
                             if(player.tutorial.stage === 1) {
@@ -1391,7 +1499,9 @@ const weapons = {
                                     // createBullet(bulletPos, bulletAngle + offset)
                                     const proj = createProjectile(player.stats.bullet.style, bulletPos, bulletAngle + offset, player.stats.bullet, elems.enemies, player)
             
-                                    player.onShoot(proj)
+                                    for(func of player.onShoot) {
+                                        func(proj)
+                                    }
                                     
                                     if(player.health > 1) {
                                         player.damage(player.stats.bullet.thornDamage, true)
@@ -1521,9 +1631,9 @@ const weapons = {
                 player.stats.ammo.reloadDate = e.gameUpdates
                 
                 if(player.stats.ammo.reloadSpeed <= 50) {
-                    DeBread.playSound('audio/reload-full.mp3', 50 / player.stats.ammo.reloadSpeed, false)
+                    DeBread.playSound(player.stats.ammo.reloadSfx, 50 / player.stats.ammo.reloadSpeed, false)
                 } else {
-                    DeBread.playSound('audio/reload-full.mp3')
+                    DeBread.playSound(player.stats.ammo.reloadSfx)
                 }
 
                 if(player.stats.ammo.slipReload) {
@@ -1572,6 +1682,8 @@ function createProjectile(style, pos, angle, data, targetList, origin, extraData
     proj.kills = 0
     proj.lastDamageDate = e.gameUpdates
     proj.loops = data.loops ?? 0
+    proj.spin = 0
+    proj.ticksActive = 0
     
     proj.data = {...data}
     const pData = proj.data
@@ -1636,7 +1748,11 @@ function createProjectile(style, pos, angle, data, targetList, origin, extraData
     })
 
     if(!player.stats.bullet.lockRot && style !== 2) {
-        proj.style.rotate = proj.angle+'rad'
+        if(pData.spin > 0) {
+            proj.style.rotate = proj.spin + 'deg'
+        } else {
+            proj.style.rotate = proj.angle + 'rad'
+        }
     }
 
     const overlayBase = document.createElement('img')
@@ -1741,54 +1857,90 @@ function createProjectile(style, pos, angle, data, targetList, origin, extraData
     }
 
     proj.tick = () => {
+        let timeWarp = targetList.includes(player.elem) ? player.stats.player.enemyProjSpeedMult : player.stats.player.playerProjSpeedMult
+
         proj.beforePos = [...proj.pos]
-        proj.pos[0] += -Math.cos(proj.angle) * proj.speed
-        proj.pos[1] += -Math.sin(proj.angle) * proj.speed
+        proj.pos[0] += -Math.cos(proj.angle) * proj.speed * timeWarp
+        proj.pos[1] += -Math.sin(proj.angle) * proj.speed * timeWarp
         
+        if(style === 0) {
+            if(pData.spin > 0) {
+                proj.style.rotate = proj.spin + 'deg'
+            } else {
+                proj.style.rotate = proj.angle + 'rad'
+            }
+        }
+
         if(proj.loops > 0) {
-            if(proj.pos[0] + -Math.cos(proj.angle) * proj.speed < 0) {
+            function createBounceEffect() {
+                if(doge('area').children.length < 500) {
+                    const bounceEffect = explosionEffectBase.cloneNode()
+                    bounceEffect.style.setProperty('--explosionEffectScale','2')
+                    addStyles(bounceEffect, {
+                        left: proj.pos[0]+'px',
+                        top: proj.pos[1]+'px',
+                        width: '25px',
+                        translate: '-50% -50%'
+                    })
+                    doge('area').append(bounceEffect)
+                    
+                    setTimeout(() => {
+                        bounceEffect.remove()
+                    }, 500);
+                }
+            }
+
+            if(proj.pos[0] + -Math.cos(proj.angle) * proj.speed * timeWarp < 0) {
+                createBounceEffect()
                 proj.pos[0] = doge('area').offsetWidth
                 proj.loops--
+                createBounceEffect()
             }
 
-            if(proj.pos[0] + -Math.cos(proj.angle) * proj.speed > doge('area').offsetWidth) {
+            if(proj.pos[0] + -Math.cos(proj.angle) * proj.speed * timeWarp > doge('area').offsetWidth) {
+                createBounceEffect()
                 proj.pos[0] = 0
                 proj.loops--
+                createBounceEffect()
             }
 
-            if(proj.pos[1] + -Math.sin(proj.angle) * proj.speed < 0) {
+            if(proj.pos[1] + -Math.sin(proj.angle) * proj.speed * timeWarp < 0) {
+                createBounceEffect()
                 proj.pos[1] = doge('area').offsetHeight
                 proj.loops--
+                createBounceEffect()
             }
 
-            if(proj.pos[1] + -Math.sin(proj.angle) * proj.speed > doge('area').offsetHeight) {
+            if(proj.pos[1] + -Math.sin(proj.angle) * proj.speed * timeWarp > doge('area').offsetHeight) {
+                createBounceEffect()
                 proj.pos[1] = 0
                 proj.loops--
+                createBounceEffect()
             }
         } else if(
-            proj.pos[0] + -Math.cos(proj.angle) * proj.speed < 0 ||
-            proj.pos[0] + -Math.cos(proj.angle) * proj.speed > doge('area').offsetWidth ||
-            proj.pos[1] + -Math.sin(proj.angle) * proj.speed < 0 ||
-            proj.pos[1] + -Math.sin(proj.angle) * proj.speed > doge('area').offsetHeight
+            proj.pos[0] + -Math.cos(proj.angle) * proj.speed * timeWarp < 0 ||
+            proj.pos[0] + -Math.cos(proj.angle) * proj.speed * timeWarp > doge('area').offsetWidth ||
+            proj.pos[1] + -Math.sin(proj.angle) * proj.speed * timeWarp < 0 ||
+            proj.pos[1] + -Math.sin(proj.angle) * proj.speed * timeWarp > doge('area').offsetHeight
         ) {
             if(proj.bounces > 0) {
                 if( //X axis
-                    proj.pos[0] + -Math.cos(proj.angle) * proj.speed < 0 ||
-                    proj.pos[0] + -Math.cos(proj.angle) * proj.speed > doge('area').offsetWidth
+                    proj.pos[0] + -Math.cos(proj.angle) * proj.speed * timeWarp < 0 ||
+                    proj.pos[0] + -Math.cos(proj.angle) * proj.speed * timeWarp > doge('area').offsetWidth
                 ) {
                     proj.angle = Math.PI - proj.angle
                 }
 
                 if( //Y axis
-                    proj.pos[1] + -Math.sin(proj.angle) * proj.speed < 0 ||
-                    proj.pos[1] + -Math.sin(proj.angle) * proj.speed > doge('area').offsetHeight
+                    proj.pos[1] + -Math.sin(proj.angle) * proj.speed * timeWarp < 0 ||
+                    proj.pos[1] + -Math.sin(proj.angle) * proj.speed * timeWarp > doge('area').offsetHeight
                 ) {
                     proj.angle = -proj.angle
                 }
                 
                 if(style !== 2) {
                     if(pData.spin > 0) {
-                        proj.style.rotate = pData.spin + 'deg'
+                        proj.style.rotate = proj.spin + 'deg'
                     } else {
                         proj.style.rotate = proj.angle + 'rad'
                     }
@@ -1828,6 +1980,8 @@ function createProjectile(style, pos, angle, data, targetList, origin, extraData
             }
         }
 
+        proj.spin += pData.spin
+
         //Grow
         if(data.grow !== 0) {
             proj.damage *= 1 + 0.01 * (data.grow ?? 0)
@@ -1846,7 +2000,7 @@ function createProjectile(style, pos, angle, data, targetList, origin, extraData
         proj.speed = Math.min(proj.speed, data.maxSpeed ?? Infinity)
 
         //Range
-        if(e.gameUpdates - proj.dateSpawned >= proj.range) {
+        if(proj.ticksActive >= proj.range) {
             proj.destroy()
         }
         
@@ -2246,7 +2400,7 @@ function createProjectile(style, pos, angle, data, targetList, origin, extraData
                     const percent = Math.max(1 - dis / data.radiationSize, 0)
                     
                     if(percent > 0 && e.gameUpdates % 3 === 0) {
-                        target.data.damage(proj.damage * percent, false, proj)
+                        target.data.damage(proj.damage * percent, false, proj, 0, false, true)
     
                         const popup = createPopupText(formatNumber(DeBread.round(proj.damage * percent + 0.5)), [...target.data.centerPos])
                         popup.style.color = 'lime'
@@ -2258,6 +2412,7 @@ function createProjectile(style, pos, angle, data, targetList, origin, extraData
         }
 
         data.tick?.(proj)
+        proj.ticksActive += timeWarp
     }
 
     proj.destroy = () => {
@@ -2317,23 +2472,63 @@ function createProjectile(style, pos, angle, data, targetList, origin, extraData
     return proj
 }
 
-function createFloorItem(pos, itemKey, itemData) {
+function createFloorItem(pos, itemKey, itemData, despawnTime = 250) {
+    let itemRarity
+    for(const rarity in upgrades) {
+        if(Object.keys(upgrades[rarity]).includes(itemKey)) {
+            itemRarity = rarity
+            break
+        }
+    }
+    
     const pickup = createPickup(pos, {
         size: [32,32],
         texture: `upgrades/${itemKey}`,
         textureExtension: 'png',
-        despawnTime: 250,
+        despawnTime: despawnTime,
         angle: DeBread.randomNum(0,Math.PI*2,10),
         speed: 5,
 
         onTouch: () => {
             itemData.apply()
             updateUI()
+
+            player.itemsBought.push({
+                data: itemData,
+                id: itemKey,
+                rarity: itemRarity
+            })
         }
     })
 
-    for(const rarity in upgrades) {
-        if(Object.keys(upgrades[rarity]).includes(itemKey)) {
+    if(itemRarity.toString() === '4') {
+        pickup.style.animation = 'mythicOutline 5s linear infinite '
+    } else {
+        pickup.style.filter = `drop-shadow(2px 0px 0px ${rarities[itemRarity].color}) drop-shadow(-2px 0px 0px ${rarities[itemRarity].color}) drop-shadow(0px 2px 0px ${rarities[itemRarity].color}) drop-shadow(0px -2px 0px ${rarities[itemRarity].color})`
+    }
+}
+
+function createFloorConsumable(pos, data) {
+    const pickup = createPickup(pos, {
+        size: [32,32],
+        texture: `consumables/${data.key}`,
+        textureExtension: 'png',
+        despawnTime: 250,
+        angle: DeBread.randomNum(0,Math.PI*2,10),
+        speed: 5,
+
+        onTouch: () => {
+            if(player.consumable) {
+                createFloorConsumable([...player.centerPos],player.consumable)
+            }
+            
+            player.consumable = data
+            updateUI()
+        }
+    })
+
+    for(const rarity in consumables) {
+        if(Object.keys(consumables[rarity]).includes(data.key)) {
             if(rarity.toString() === '4') {
                 pickup.style.animation = 'mythicOutline 5s linear infinite '
             } else {
@@ -2664,6 +2859,108 @@ const statusEffects = {
             player.scary = false
         }
     },
+    tidepod: {
+        name: 'Tide Pod',
+        desc: 'Enemies are frozen. Then take <cb>50</cb> damage.',
+
+        apply: () => {
+            const difference = player.stats.enemy.speedMult
+            player.stats.enemy.speedMult = 0
+
+            return {dif: difference}
+        },
+        remove: (data) => {
+            player.stats.enemy.speedMult += data.dif
+            player.damage(50,true)
+            DeBread.playSound('audio/hit.mp3')
+        }
+    },
+    buttery: {
+        name: 'Buttery',
+        desc: `
+            <cb>-50%</cb> Friction<br>
+            Create a trail of poison fields, mimicing player projectile attributes.
+        `,
+
+        apply: () => {
+            player.stats.player.speedStep *= 0.1
+            player.stats.player.droolSize += 50
+        },
+        remove: () => {
+            player.stats.player.speedStep /= 0.1
+            player.stats.player.droolSize -= 50
+        }
+    },
+    astrophage: {
+        name: 'Astrophage',
+        desc: `
+            <cg>+10</cg> Weapon contact damage
+        `,
+
+        apply: () => {
+            player.stats.player.weaponContactDamage += 10
+        },
+        remove: () => {
+            player.stats.player.weaponContactDamage -= 10
+        }
+    },
+    perc30: {
+        name: 'Perc 30',
+        desc: `
+            <cg>+5</cg> Speed<br>
+            <cg>-75%</cg> Melee cooldown<br>
+            <cg>+100</cg> Melee damage<br>
+            <cg>+50</cg> Melee size
+        `,
+
+        apply: () => {
+            modifyStat(['player','speed'],'+=5')
+            modifyStat(['player','speedMax'],'+=5')
+
+            modifyStat(['melee','cooldown'],'*=0.25')
+            modifyStat(['melee','damage'],'+=100')
+            modifyStat(['melee','size'],'+=50')
+        },
+        remove: () => {
+            modifyStat(['player','speed'],'-=5')
+            modifyStat(['player','speedMax'],'-=5')
+
+            modifyStat(['melee','cooldown'],'/=0.25')
+            modifyStat(['melee','damage'],'-=100')
+            modifyStat(['melee','size'],'-=50')
+        }
+    },
+    heroin: {
+        name: 'Herion',
+        desc: `
+            <cg>+5</cg> Speed<br>
+            <cg>+5</cg> Projectile damage multipler<br>
+            <cg>+50%</cg> Reload speed<br>
+            <cg>-50%</cg> Shot cooldown<br>
+            Then take <cb>100</cb> damage.
+        `,
+
+        apply: () => {
+            modifyStat(['player','speed'],'+=5')
+            modifyStat(['player','speedMax'],'+=5')
+            modifyStat(['bullet','damageMult'],'+=5')
+            modifyStat(['bullet','damage'],'+=0')
+
+            modifyStat(['ammo','reloadSpeed'],'*=0.5')
+            modifyStat(['bullet','shotCooldown'],'*=0.5')
+        },
+        remove: () => {
+            modifyStat(['player','speed'],'-=5')
+            modifyStat(['player','speedMax'],'-=5')
+            modifyStat(['bullet','damageMult'],'-=5')
+            modifyStat(['bullet','damage'],'+=0')
+
+            modifyStat(['ammo','reloadSpeed'],'/=0.5')
+            modifyStat(['bullet','shotCooldown'],'/=0.5')
+
+            player.damage(100, true)
+        }
+    },
 }
 
 let lastConsumables = []
@@ -2699,6 +2996,21 @@ function updateUI() {
         doge('gameTopLeft').style.gap = '0px'
     }
 
+    if(player.powerItem?.usesCcm) {
+        doge('ccmBar').style.width = `${player.ccm}%`
+        doge('ccmBar').style.backgroundColor = `hsl(${180 - player.ccm * 2}, 100%, 50%)`
+
+        if(player.ccm > 80) {
+            doge('ccmContainer').style.animation = 'healthBarAnim 1s ease-out infinite forwards'
+        } else {
+            doge('ccmContainer').style.animation = 'none'
+        }
+
+        doge('ccmSection').style.display = 'flex'
+    } else {
+        doge('ccmSection').style.display = 'none'
+    }
+
     if(player.stats.player.canCarrySecondaryPowerItem) {
         doge('secondaryPowerItem').style.opacity = '1'
         doge('secondaryPowerItem').src = `graphics/powerItems/${player.secondaryPowerItem.id ?? player.secondaryPowerItem.name.toLowerCase().replaceAll(' ','_')}.png`
@@ -2706,6 +3018,17 @@ function updateUI() {
         doge('secondaryPowerItem').style.opacity = '0'
     }
     doge('powerBarNum').innerText = DeBread.round(player.power)
+
+    //Consumables
+    if(player.consumable) {
+        doge('gameConsumable').src = `graphics/consumables/${player.consumable.key}.png`
+        doge('gameConsumableName').innerText = player.consumable.name
+        doge('gameConsumable').style.opacity = '1'
+        doge('gameConsumableName').style.opacity = '1'
+    } else {
+        doge('gameConsumable').style.opacity = '0'
+        doge('gameConsumableName').style.opacity = '0'
+    }
 
     //Ammo
     if(!player.stats.ammo.isReloading) {
@@ -2722,19 +3045,12 @@ function updateUI() {
         }
     }
 
-    //Consumables
-    if(lastConsumables !== player.consumables) {
-        doge('consumablesContainer').innerHTML = ''
-        for(const key in player.consumables) {
-            const img = document.createElement('img')
-            img.src = `../graphics/consumables/${player.consumables[key]}.png`
-            img.use = consumables[player.consumables[key]].use
-            img.classList.add('gameConsumable')
-            doge('consumablesContainer').append(img)
-        }
-        lastConsumables = player.consumables
+    //Score
+    if(saveData.settings.showStyleBonuses) {
+        doge('gameStyleContainer').style.opacity = '1'
+    } else {
+        doge('gameStyleContainer').style.opacity = '0'
     }
-        
 } updateUI()
 
 function updateArea() {
@@ -2775,16 +3091,16 @@ const updateInterval = DeBread.createInterval(() => {
         //Player movement
         if(e.gameActive && !dialogueActive && player.alive) {
             if(e.keysDown.includes(saveData.keybinds.moveUp)) {
-                if(Math.abs(player.vel[1] - player.stats.player.speedStep) < player.stats.player.speed) {
+                if(Math.abs(player.vel[1] - player.stats.player.speedStep) < Math.min(player.stats.player.speed,player.stats.player.speedMax)) {
                     player.vel[1] -= player.stats.player.speedStep
                 } else {
-                    player.vel[1] = -player.stats.player.speed
+                    player.vel[1] = -Math.min(player.stats.player.speed,player.stats.player.speedMax)
                 }
             } else if(e.keysDown.includes(saveData.keybinds.moveDown)) {
-                if(Math.abs(player.vel[1] + player.stats.player.speedStep) < player.stats.player.speed) {
+                if(Math.abs(player.vel[1] + player.stats.player.speedStep) < Math.min(player.stats.player.speed,player.stats.player.speedMax)) {
                     player.vel[1] += player.stats.player.speedStep
                 } else {
-                    player.vel[1] = player.stats.player.speed
+                    player.vel[1] = Math.min(player.stats.player.speed,player.stats.player.speedMax)
                 }
             } else {
                 if(player.vel[1] !== 0) {
@@ -2798,16 +3114,16 @@ const updateInterval = DeBread.createInterval(() => {
             }
     
             if(e.keysDown.includes(saveData.keybinds.moveLeft)) {
-                if(Math.abs(player.vel[0] - player.stats.player.speedStep) < player.stats.player.speed) {
+                if(Math.abs(player.vel[0] - player.stats.player.speedStep) < Math.min(player.stats.player.speed,player.stats.player.speedMax)) {
                     player.vel[0] -= player.stats.player.speedStep
                 } else {
-                    player.vel[0] = -player.stats.player.speed
+                    player.vel[0] = -Math.min(player.stats.player.speed,player.stats.player.speedMax)
                 }
             } else if(e.keysDown.includes(saveData.keybinds.moveRight)) {
-                if(Math.abs(player.vel[0] + player.stats.player.speedStep) < player.stats.player.speed) {
+                if(Math.abs(player.vel[0] + player.stats.player.speedStep) < Math.min(player.stats.player.speed,player.stats.player.speedMax)) {
                     player.vel[0] += player.stats.player.speedStep
                 } else {
-                    player.vel[0] = player.stats.player.speed
+                    player.vel[0] = Math.min(player.stats.player.speed,player.stats.player.speedMax)
                 }
             } else {
                 if(player.vel[0] !== 0) {
@@ -2902,35 +3218,38 @@ const updateInterval = DeBread.createInterval(() => {
             player.rectPos = [player.elem.getBoundingClientRect().left,player.elem.getBoundingClientRect().top]
     
             //Player looking directions
-            if (e.cursorPos[1] < player.rectPos[1] && e.cursorPos[0] < player.rectPos[0]) {
-                doge('playerTexture').style.translate =`${152 * (player.stats.player.size / 36)}px 0px`
-            } else if (e.cursorPos[1] < player.rectPos[1] && e.cursorPos[0] > player.rectPos[0] + player.elem.offsetWidth) {
-                doge('playerTexture').style.translate = `${76 * (player.stats.player.size / 36)}px 0px`
-            } else if (e.cursorPos[1] > player.rectPos[1] + player.elem.offsetHeight && e.cursorPos[0] < player.rectPos[0]) {
-                doge('playerTexture').style.translate = `${-76 * (player.stats.player.size / 36)}px 0px`
-            } else if (e.cursorPos[1] > player.rectPos[1] + player.elem.offsetHeight && e.cursorPos[0] > player.rectPos[0] + player.elem.offsetWidth) {
-                doge('playerTexture').style.translate = `${-152 * (player.stats.player.size / 36)}px 0px`
-            } else if (e.cursorPos[1] < player.rectPos[1]) {
-                doge('playerTexture').style.translate = `${114 * (player.stats.player.size / 36)}px 0px`
-            } else if (e.cursorPos[0] < player.rectPos[0]) {
-                doge('playerTexture').style.translate = `${38 * (player.stats.player.size / 36)}px 0px`
-            } else if (e.cursorPos[0] > player.rectPos[0] + player.elem.offsetWidth) {
-                doge('playerTexture').style.translate = `${-38 * (player.stats.player.size / 36)}px 0px`
-            } else if (e.cursorPos[1] > player.rectPos[1] + player.elem.offsetWidth) {
-                doge('playerTexture').style.translate = `${-114 * (player.stats.player.size / 36)}px 0px`
+            if(
+                e.relCursorPos[0] > player.pos[0] &&
+                e.relCursorPos[0] < player.pos[0] + player.stats.player.size &&
+                e.relCursorPos[1] > player.pos[1] &&
+                e.relCursorPos[1] < player.pos[1] + player.stats.player.size
+            ) {
+                const offset = (player.stats.player.size + (2 * player.stats.player.size / 36)) * 4
+                player.texturePos = offset
+                doge('playerTexture').style.translate = `-${offset}px 0px`
             } else {
-                doge('playerTexture').style.translate = `${0 * (player.stats.player.size / 36)}px 0px`
-            }
+                const textureMap = {
+                    "-3": 0,
+                    "-2": 1,
+                    "-1": 2,
+                    "4": 3,
+                    "0": 5,
+                    "-0": 5,
+                    "3": 6,
+                    "2": 7,
+                    "1": 8
+                }
     
-            //304
-            //266
-            //228
-            //190
-            //152
-            //114
-            //76
-            //38
-            //0
+                const dx = e.relCursorPos[0] - player.centerPos[0]
+                const dy = e.relCursorPos[1] - player.centerPos[1]
+    
+                const angle = Math.atan2(dy, dx)
+    
+                const dir = Math.round(angle / (Math.PI / 4))
+                const offset = (player.stats.player.size + (2 * player.stats.player.size / 36)) * textureMap[dir]
+                player.texturePos = offset
+                doge('playerTexture').style.translate = `-${offset}px 0px`
+            }
         
             //Reload
             if(player.stats.ammo.isReloading) {
@@ -2946,7 +3265,9 @@ const updateInterval = DeBread.createInterval(() => {
 
                     doge('gameAmmoBar').querySelector('.ammoHitWindow')?.remove()
                     
-                    player.onReloadFinish?.()
+                    for(func of player.onReloadFinish) {
+                        func()
+                    }
 
                     if(player.tutorial.stage === 2) {
                         player.tutorial.goalValue++
@@ -3025,7 +3346,7 @@ const updateInterval = DeBread.createInterval(() => {
                         doge('grazeHitbox').style.animation = 'grazeHitboxFlash 250ms ease-out 1 forwards'
                     })
     
-                    if(player.tutorial.stage === 24 && player.tutorial.goalValue < 15) {
+                    if(player.tutorial.stage === 25 && player.tutorial.goalValue < 15) {
                         player.tutorial.goalValue++
                         updateTutorialGoal()
                     }
@@ -3218,6 +3539,63 @@ const updateInterval = DeBread.createInterval(() => {
                 )
             }
 
+            //Area drunk effect
+            if(player.stats.misc.areaDistortion > 0) {
+                addStyles(doge('area'), {
+                    transform: `rotateX(${Math.sin(e.gameUpdates / 10) * Math.min(player.stats.misc.areaDistortion, 25)}deg) rotateY(${Math.cos(e.gameUpdates / 10) * Math.min(player.stats.misc.areaDistortion, 25)}deg)`,
+                    filter: `contrast(${player.stats.misc.areaDistortion / 10 + 1}) hue-rotate(${Math.sin(e.gameUpdates / 25) * player.stats.misc.areaDistortion * 3}deg) blur(${Math.min(player.stats.misc.areaDistortion / 50,2)}px)`
+                })
+            } else {
+                addStyles(doge('area'), {
+                    transform: 'rotateX(0deg) rotateY(0deg)',
+                    filter: 'none'
+                })
+            }
+
+            //Player shadow
+            if(player.stats.player.shadow > 0 && e.gameUpdates % 5 === 0) {
+                const shadow = document.createElement('div')
+                shadow.classList.add('entity')
+                addStyles(shadow, {
+                    position: 'absolute',
+                    zIndex: '-1',
+                    left: player.pos[0]+'px',
+                    top: player.pos[1]+'px',
+                    width: `${player.stats.player.size}px`,
+                    height: `${player.stats.player.size}px`,
+                    opacity: '0.8',
+                    zIndex: '0',
+                    backgroundImage: `url(graphics/characters/${saveData.selectedCharacter}.png)`,
+                    backgroundPosition: `-${player.texturePos}px 0px`,
+                    backgroundSize: `${(170*2) * (player.stats.player.size / 36)}px ${(37*2) * (player.stats.player.size / 36)}px`,
+                    filter: `grayscale() sepia() hue-rotate(${50 + (Math.sin(e.gameUpdates / 25)+1) * 100}deg) saturate(1.4)`,
+                    animation: 'tutorialistShadow 2s linear .8s forwards'
+                })
+
+                doge('area').append(shadow)
+
+                setTimeout(() => {
+                    shadow.remove()
+                }, 3000);
+            }
+
+            //CCM stuff
+            if(player.ccm > 0) {
+                if(player.ccm > 50) {
+                    if(e.gameUpdates % 50 === 0 && player.health > 1) {
+                        player.damage((player.ccm - 50) / 5, true)
+                    }
+                }
+
+                if(e.gameUpdates - player.lastCcmIncrease > 500) {
+                    if(e.gameUpdates % 50 === 0) {
+                        player.getCcm(-1)
+                    }
+                }
+            }
+
+            //Power item tick events
+            player.powerItem?.tick?.(player.powerItem)
         } //END OF PLAYER ALIVE TICKS
 
         //Timeouts
@@ -3459,6 +3837,13 @@ const updateInterval = DeBread.createInterval(() => {
                                 type: 2,
                                 cost: 10,
                                 data: elixirs[0].strength
+                            },
+                            {
+                                id: 'Pringle',
+                                rarity: 3,
+                                type: 3,
+                                cost: 8,
+                                data: consumables[3].Pringle
                             }
                         ])
                     } else {
@@ -3591,7 +3976,7 @@ document.addEventListener('mousedown', ev => {
             if(sandBoxEnemy) {
                 if(e.keysDown.includes('control') && sandBoxEnemy.boss) {
                     const enemy = sandBoxEnemy
-                    const cursorPos = [e.relCursorPos[0] - enemy.size / 2, e.relCursorPos[1] - enemy.size / 2]
+                    const cursorPos = [...e.relCursorPos]
                     if(sandBoxEnemy.miniboss) {
                         startBossSequence(
                             {
@@ -3622,7 +4007,7 @@ document.addEventListener('mousedown', ev => {
                         }, 500)
                     }
                 } else {
-                    spawnEnemy([e.relCursorPos[0] - sandBoxEnemy.size / 2, e.relCursorPos[1] - sandBoxEnemy.size / 2], sandBoxEnemy, player.stats.enemy.levelIncrease)
+                    spawnEnemy([...e.relCursorPos], sandBoxEnemy, player.stats.enemy.levelIncrease)
                 }
                 if(!e.keysDown.includes('shift')) {
                     sandBoxEnemy = undefined
@@ -3678,10 +4063,6 @@ document.addEventListener('keydown', ev => {
             weapon.r()
         }
 
-        if(parseInt(key) && doge('consumablesContainer').children[parseInt(key)-1]) {
-            doge('consumablesContainer').children[parseInt(key)-1].use()
-        }
-
         if(key === saveData.keybinds.melee) {
             player.melee()
         }
@@ -3691,11 +4072,23 @@ document.addEventListener('keydown', ev => {
                 player.usePowerItem()
             }
         }
+
+        if(player.consumable) {
+            if(key === saveData.keybinds.consumable) {
+                player.useConsumable()
+            }
+        }
     }
 
     if(player.powerItem) {
         if(player.powerItem.canUseInShop && key === saveData.keybinds.powerItem) {
             player.usePowerItem()
+        }
+    }
+
+    if(player.consumable) {
+        if(key === saveData.keybinds.consumable && player.consumable.canUseInShop) {
+            player.useConsumable()
         }
     }
 
@@ -3741,8 +4134,8 @@ function getClosest(from, cls) {
         const toBoundingRect = to.getBoundingClientRect()
         
         const distance = Math.sqrt(
-            Math.pow(fromBoundingRect.left+(from.offsetWidth/2)-toBoundingRect.left+(to.offsetWidth/2),2) + 
-            Math.pow(fromBoundingRect.top+(from.offsetHeight/2)-toBoundingRect.top+(to.offsetHeight/2),2)
+            Math.pow((fromBoundingRect.left+(from.offsetWidth/2))-(toBoundingRect.left+(to.offsetWidth/2)),2) + 
+            Math.pow((fromBoundingRect.top+(from.offsetHeight/2))-(toBoundingRect.top+(to.offsetHeight/2)),2)
         )
 
         if(distance < closest.distance) {
@@ -3871,8 +4264,8 @@ function createExplosion(pos, size, dmg, kb, ignorePlayer, col = [[255,255],[0,2
 
     elems.enemies.forEach(enemy => {
         const distance = Math.sqrt(
-            Math.pow((pos[0]) - (enemy.data.pos[0] + enemy.data.size / 2),2) +
-            Math.pow((pos[1]) - (enemy.data.pos[1] + enemy.data.size / 2),2)
+            Math.pow(pos[0] - enemy.data.pos[0],2) +
+            Math.pow(pos[1] - enemy.data.pos[1],2)
         ) / 1.1 //Grace
         const distanceEffect = 1 - distance / size
 
@@ -3892,8 +4285,8 @@ function createExplosion(pos, size, dmg, kb, ignorePlayer, col = [[255,255],[0,2
 
         if(distance / 2 < size && distanceEffect > 0) {
             const kbAngle = Math.atan2(
-                pos[1] - enemy.data.pos[1] - enemy.data.size / 2,
-                pos[0] - enemy.data.pos[0] - enemy.data.size / 2
+                pos[1] - enemy.data.pos[1],
+                pos[0] - enemy.data.pos[0]
             )
 
             if(enemy.data.speed > 0 && enemy.data.active) {
@@ -4197,6 +4590,10 @@ function createPickup(pos, data) {
                 DeBread.playSound(`audio/${pickup.data.sfx}`, DeBread.randomNum(0.95,1.05,10))
                 pickup.data.onTouch(pickup)
                 createParticles([...pickup.data.pos], 3, 8, [5,10], 250, 'ease-out', {backgroundColor: 'white'})
+
+                for(func of player.onPickupCollected) {
+                    func(pickup)
+                }
             }
     
             setTimeout(() => {
@@ -4214,12 +4611,16 @@ function createPickup(pos, data) {
     elems.pickups.push(pickup)
     doge('area').append(pickup)
 
+    if(elems.pickups.length > 500) {
+        pickup.destroy()
+    }
+
     return pickup
 }
 
 const coinValues = [1, 5, 10, 25, 100]
 const pickups = {
-    coin: (type, pos, speed, amount) => {
+    coin: (type, pos, speed, amount = 1) => {
         createPickup(
             [...pos],
             {
@@ -4951,9 +5352,9 @@ function openSandboxMenu(menu) {
                     const buttonRect = button.getBoundingClientRect()
                     tooltip(
                         [buttonRect.left + button.offsetWidth / 2, buttonRect.top + button.offsetHeight + 12], 
-                        item.name, 
+                        typeof item.name === 'function' ? item.name() : item.name, 
                         [{text: rarities[i].name, col: rarities[i].color}], 
-                        item.desc
+                        typeof item.desc === 'function' ? desc.name() : item.desc, 
                     )
                 }
 
@@ -4968,6 +5369,92 @@ function openSandboxMenu(menu) {
                 }
             }
         }
+    }
+
+    if(menu === 'consumables') {
+        doge('sandboxMenu-consumables').innerHTML = ''
+
+        const searchBar = document.createElement('input')
+        searchBar.id = 'sandboxItemsSearchbar'
+        searchBar.placeholder = 'Search...'
+        addStyles(searchBar, {
+            width: '100%',
+            outline: 'none',
+            border: '2px solid white',
+            position: 'sticky',
+            top: '5px',
+            backgroundColor: 'rgb(0,0,0,0.5)',
+            backdropFilter: 'blur(10px)',
+            zIndex: '2'
+        })
+
+        searchBar.onchange = updateSearch
+        searchBar.onkeyup = updateSearch
+        searchBar.onkeydown = updateSearch
+        
+        function updateSearch() {
+            doge('sandboxMenu-consumables').querySelectorAll('.sandboxUpgrade').forEach(button => {
+                if(button.key !== 'error') {
+                    if(!button.data.name.toLowerCase().includes(searchBar.value.toLowerCase())) {
+                        button.style.display = 'none'
+                    } else {
+                        button.style.display = 'flex'
+                    }
+                }
+            })
+        }
+
+        doge('sandboxMenu-consumables').append(searchBar)
+
+        for(let i = 0; i < consumables.length; i++) {
+            for(const key in consumables[i]) {
+                const item = consumables[i][key]
+                const button = document.createElement('div')
+                button.classList.add('sandboxUpgrade')
+                button.innerHTML = `
+                    <img src="graphics/consumables/${key}.png">
+                `
+
+                let itemUnlocked = true
+                if(item.unlockable && !saveData.stats.unlocked.powerItems.includes(key)) {
+                    itemUnlocked = false
+                }
+                
+                if(itemUnlocked) {
+                    doge('sandboxMenu-consumables').append(button)
+                } else if(saveData.settings.devMode) {
+                    button.style.opacity = '0.25'
+                    doge('sandboxMenu-consumables').append(button)
+                }
+
+                button.onclick = () => {
+                    player.consumable = item
+                    updateUI()
+                }
+
+                button.onmouseenter = () => {
+                    const buttonRect = button.getBoundingClientRect()
+                    tooltip(
+                        [buttonRect.left + button.offsetWidth / 2, buttonRect.top + button.offsetHeight + 12], 
+                        item.name, 
+                        [{text: rarities[i].name, col: rarities[i].color}], 
+                        typeof item.desc === 'function' ? item.desc() : item.desc
+                    )
+                }
+
+                button.onmouseleave = () => {doge('tooltip').style.opacity = '0'}
+
+                button.data = item
+
+                if(i === 4) {
+                    button.style.animation = 'mythicBorder 5s linear infinite forwards'
+                    button.querySelector('img').style.animation = 'mythicGlow 5s linear infinite forwards'
+                } else {
+                    button.querySelector('img').style.filter = `drop-shadow(0px 0px 5px ${rarities[i].color})`
+                    button.style.boxShadow = `inset 0px 0px 0px 4px ${rarities[i].color}`
+                }
+            }
+        }   
     }
 
     if(menu === 'elixirs') {
@@ -5320,7 +5807,7 @@ const tutorial = [
         }
     },
     {
-        text: 'Enemies spawn in waves, increasing in difficulty every wave.',
+        text: 'Enemies spawn in waves, increasing in difficulty over time.',
     },
     {
         text: 'Every five waves a <strong>Portal</strong> spawns, allowing you to visit the <strong>Shop</strong>.',
@@ -5371,24 +5858,31 @@ const tutorial = [
         text: 'But watch out though! You lose some <strong>POWER</strong> when getting hit by an enemy!'
     },
     {
-        text: '<strong>Elixirs</strong> are like items, but can be bought multiple times to increase its player stat changes.',
+        text: '<strong>Elixirs</strong> are like items, but have stronger stat changes.',
         run: () => {
             doge('gameShopUpgrades').children[1].style.outline = '0px solid white'
             doge('gameShopUpgrades').children[2].style.outline = '2px solid white'
         }
     },
     {
-        text: 'You can only have up to <strong>3</strong> different elixirs in a run.',
+        text: 'You can only have up to <strong>3</strong> unqiue elixirs in a run.',
+    },
+    {
+        text: 'And consumables are single-use items that can be used in-game.',
+        run: () => {
+            doge('gameShopUpgrades').children[2].style.outline = '0px solid white'
+            doge('gameShopUpgrades').children[3].style.outline = '2px solid white'
+        }
     },
     {
         text: 'Here\'s some money, try buying some items from the shop!',
         goal: 'By items',
-        goalTarget: 3,
+        goalTarget: 4,
         
         run: () => {
             player.getMoney(150)
             doge('gameShopContainer').style.pointerEvents = 'unset'
-            doge('gameShopUpgrades').children[2].style.outline = '0px solid white'
+            doge('gameShopUpgrades').children[3].style.outline = '0px solid white'
         }
     },
     {
@@ -5421,6 +5915,7 @@ const tutorial = [
         run: () => {
             spawnEnemy([400, doge('area').offsetHeight / 2 - 25], tutorialEnemies.dummy3, 0, 25)
             player.getPower(15)
+            player.stats.player.powerGainMult = 1.5
         }
     },
     {
@@ -5445,7 +5940,23 @@ const tutorial = [
         }
     },
     {
-        text: 'Thats about it for the basics! You\'ll learn more advanced things as you play through the game.'
+        text: 'Nice now that you know how to use your <b>Power Item</b>, let\'s use your consumable.'
+    },
+    {
+        text: 'Press <b>C</b> to use your consumable.',
+        goal: 'Use your consumable',
+        goalTarget: 1,
+        
+        run: () => {
+            player.damage(50)
+            player.canUseConsumable = true
+        }
+    },
+    {
+        text: 'Dang that was tough wasn\'t it'
+    },
+    {
+        text: 'Anyways thats about it for the basics! You\'ll learn more advanced things as you play through the game.'
     },
     {
         text: 'Have fun!',

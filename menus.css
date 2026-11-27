@@ -228,7 +228,7 @@
 
 #gameSettingsContainer {
     padding: 5px;
-    outline: 2px solid white;
+    border: 2px solid white;
     background-color: rgb(0,0,0,0.5);
     backdrop-filter: blur(10px);
     margin-bottom: 25px;
@@ -251,7 +251,7 @@
 
 .gameSettingsGamemodeButton {
     width: 100%;
-    border: 1px solid grey;
+    border: 2px solid transparent;
     padding: 2px;
     text-align: center;
     cursor: pointer;
@@ -262,12 +262,13 @@
 }
 
 .gameSettingsGamemodeButton[selected="true"] {
-    background-color: white;
-    color: black;
+    border: 2px solid white;
+    /* background-color: white; */
+    /* color: black; */
 }
 
 .gameSettingsGamemodeButton:hover {
-    border: 1px solid white;
+    background-color: rgb(255,255,255,0.1);
 }
 
 .gameSettingsGamemodeButton div {
@@ -285,9 +286,9 @@
 }
 
 .gameSettingsChallenge {
-    width: 45px;
-    height: 45px;
-    border: 1px solid grey;
+    width: 40px;
+    height: 40px;
+    border: 1px solid transparent;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -319,7 +320,7 @@
 }
 
 .gameSettingsChallenge:hover {
-    outline: 1px solid white;
+    border: 1px solid white;
 }
 
 #gameSettingsCharacterContainer {
@@ -342,7 +343,7 @@
 
 #characterSelectContainer, #characterCustomizationContainer {
     padding: 5px;
-    outline: 1px solid white;
+    border: 2px solid white;
     display: flex;
     gap: 5px;
     width: 635px;
@@ -409,7 +410,6 @@
 }
 
 .characterSelectCharacterBox {
-    outline: 1px solid grey;
     width: 75px;
     height: 75px;
     display: flex;
@@ -422,7 +422,7 @@
 }
 
 .characterSelectCharacterBox:hover {
-    outline: 1px solid white;
+    background-color: rgb(255,255,255,0.1);
 }
 
 .characterSelectCharacterBox img {
@@ -535,7 +535,7 @@
 /* Character stats */
 
 #selectedCharacterContainer {
-    outline: 1px solid white;
+    border: 2px solid white;
     display: flex;
     justify-content: space-between;
     background-color: rgb(0,0,0,0.5);
