@@ -89,7 +89,6 @@ const DeBread = {
     /**
     * Plays a sound.
     * @param sound The file path of the audio.
-    * @param volume The volume to play the sound at.
     * @param speed The speed to play the sound at.
     */
     playSound(sound, speed = 1, preservePitch = false) {
