@@ -102,7 +102,7 @@ function createPlayer() {
 
         shopWeights: [
             90, //Item
-            5, //Power item
+            10, //Power item
             5, //Elixir
             15, //Consumables
         ],
@@ -853,6 +853,10 @@ function createPlayer() {
             if(amount > 0) {
                 player.lastCcmIncrease = e.gameUpdates
             }
+
+            if(player.ccm >= 100) {
+                getAchievement('Cyberpsycho')
+            }
         },
 
         useConsumable: () => {            
@@ -1120,6 +1124,13 @@ function startGame() {
     player = createPlayer()
     player.elem.data = player
     player.elem.style.opacity = '1'
+
+    for (const powerItem of [powerItems[3].sandevistan, powerItems[3].kerenzikov]) {
+        powerItem.theGreen?.remove()
+        powerItem.active = false
+        powerItem.startingTick = undefined
+        powerItem.slowSteps = 0
+    }
     doge('weapon').style.opacity = '1'
     player.characterWeapon = characters[saveData.selectedCharacter].weapon
     doge('gameWeaponName').innerText = characters[saveData.selectedCharacter].weapon.name
@@ -3088,7 +3099,8 @@ function createTimeout(callback, duration) {
 
 const canvasCtxs = [doge('areaCanvasTop').getContext('2d'),doge('areaCanvasBottom').getContext('2d')]
 const updateInterval = DeBread.createInterval(() => {
-    if(currentMenu === 'game') {
+    if (currentMenu === 'game') {
+        
         //Player movement
         if(e.gameActive && !dialogueActive && player.alive) {
             if(e.keysDown.includes(saveData.keybinds.moveUp)) {
@@ -3585,13 +3597,13 @@ const updateInterval = DeBread.createInterval(() => {
             if(player.ccm > 0) {
                 if(player.ccm > 50) {
                     if(e.gameUpdates % 50 === 0 && player.health > 1) {
-                        player.damage((player.ccm - 50) / 5, true)
+                        player.damage((player.ccm - 50) / 10, true)
                     }
                 }
 
-                if(e.gameUpdates - player.lastCcmIncrease > 250) {
+                if(e.gameUpdates - player.lastCcmIncrease > 200) {
                     if(e.gameUpdates % 50 === 0) {
-                        player.getCcm(-2)
+                        player.getCcm(-3)
                     }
                 }
 
@@ -3971,10 +3983,12 @@ const updateInterval = DeBread.createInterval(() => {
         e.gameUpdates++
         lastTickDate = performance.now()
     }
+
+    
 }, 'e.gameUpdateInterval')
 
 document.addEventListener('mousedown', ev => {
-    if(e.gameActive && !e.gamePaused) {
+    if (e.gameActive && !e.gamePaused) {
         const weapon = weapons[player.weapon]
         if(weapon.leftClick && ev.button === 0 && !isHoveringOnSandbox && player.alive) {
             if(sandBoxEnemy) {
