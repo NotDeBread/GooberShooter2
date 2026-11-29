@@ -2432,7 +2432,7 @@ const powerItems = [
                 <em style="color: grey;">If Tennis Ball is active:</em><br>
                 Dash towards the Tennis Ball, temporarily gaining <cg>+10</cg> contact damage and immunity. 
             `,
-            charge: 15,
+            charge: 12,
 
             use: () => {
                 if(doge('area').querySelectorAll('.tennisBall').length === 0) {
@@ -2442,9 +2442,9 @@ const powerItems = [
                     ball.classList.add('tennisBall')
                     ball.pos = [...player.centerPos]
                     ball.angle = Math.atan2(e.relCursorPos[1] - ball.pos[1], e.relCursorPos[0] - ball.pos[0])
-                    ball.speed = 15
-                    ball.size = 16
-                    ball.traction = 1.01
+                    ball.speed = 18
+                    ball.size = 20
+                    ball.traction = 1.02
                     ball.roll = 0
                     ball.ticksActive = 0
                     ball.dirVels = []
@@ -2533,12 +2533,12 @@ const powerItems = [
                     const angle = Math.atan2(ball.pos[1] - player.centerPos[1], ball.pos[0] - player.centerPos[0])
                     player.dirVels.push({
                         angle: angle,
-                        speed: 50,
+                        speed: 52,
                         div: 1.1
                     })
 
-                    player.applyStatusEffect('spiky',50,'set')
-                    player.applyStatusEffect('immunity',50,'set')
+                    player.applyStatusEffect('spiky',60,'set')
+                    player.applyStatusEffect('immunity',60,'set')
 
                     ball.destroy()
                 }
@@ -3184,6 +3184,242 @@ const powerItems = [
         }
     },
     {
+        sandevistan: {
+            name: 'Sandevistan',
+            desc: `
+                <ccm>+6</ccm> CCM and gives an additional <ccm>+3</ccm> every second used.<br>
+                <em style="color: grey;">When active:</em>
+                <ul style="margin: 0;">
+                    <li><cg>80% Time slow</li>
+                </ul>
+            `,
+            
+            charge: 0,
+            priceMult: 2,
+            active: false,
+            ignoreRepeats: true,
+            usesCcm: true,
+    
+            use: powerItem => {
+                if (player.powerItem?.name !== 'Sandevistan') {
+                    return
+                }
+    
+                if (powerItem.active && e.gameUpdates - powerItem.startingTick >= 40) {
+                    modifyStat(['enemy','speedMult'],'/=0.18')
+                    modifyStat(['player', 'playerProjSpeedMult'], '/=0.05')
+                    modifyStat(['player', 'speed'], '/=0.85')
+                    
+                    player.stats.player.shadow--
+    
+                    powerItem.theGreen.remove()
+    
+                    doge('area')
+                        .querySelectorAll('.playerShadow')
+                        .forEach(shadow => {
+                            shadow.style.filter = 'grayscale()'
+                        })
+    
+                    DeBread.playSound('audio/sandy_deactivate.mp3')
+    
+                    powerItem.active = false 
+    
+                    return
+                } else if (powerItem.active && e.gameUpdates - powerItem.startingTick < 40) {
+                    DeBread.playSound('audio/noAmmo.mp3')
+                    
+                    return
+                }
+                
+                powerItem.startingTick = e.gameUpdates
+                modifyStat(['player','speed'],'*=0.85')
+                modifyStat(['enemy','speedMult'],'*=0.18')
+                modifyStat(['player','playerProjSpeedMult'],'*=0.05')
+                player.stats.player.shadow++
+    
+                player.getCcm(6)
+    
+                powerItem.theGreen = document.createElement('div')
+                powerItem.theGreen.classList.add('entity')
+                addStyles(powerItem.theGreen, {
+                    position: 'absolute',
+                    width: '200dvw',
+                    height: '200dvh',
+                    backgroundColor: 'rgb(0,255,0,0.1)',
+                    translate: '-50% -50%'
+                })
+    
+                doge('area').append(powerItem.theGreen)
+    
+                DeBread.playSound('audio/sandy_activate.mp3')
+    
+                powerItem.active = true
+            },
+    
+            tick: powerItem => {
+                if(!powerItem.active) {
+                    return
+                }
+    
+                player.getCcm(1 / 50 * 4)
+                updateUI()
+            },
+    
+            onReplace: powerItem => {
+                if (!powerItem.active) {
+                    return
+                }
+    
+                modifyStat(['enemy','speedMult'],'/=0.18')
+                modifyStat(['player','playerProjSpeedMult'],'/=0.05')
+                modifyStat(['player', 'speed'], '/=0.85')
+                player.stats.player.shadow--
+
+                powerItem.theGreen?.remove()
+                powerItem.active = false
+            }
+        },
+        kerenzikov: {
+            name: 'Kerenzikov',
+            desc: `
+                <ccm>+8</ccm> CCM and gives an additional <ccm>+1</ccm> every second used.<br>
+                <em style="color: grey;">When active:</em>
+                <ul style="margin: 0;">
+                    <li><cg>Time slows relative to movement.</li>
+                </ul>
+            `,
+            
+            charge: 0,
+            priceMult: 2.5,
+            active: false,
+            ignoreRepeats: true,
+            usesCcm: true,
+    
+            use: powerItem => {
+                if (player.powerItem?.name !== 'Kerenzikov') {
+                    return
+                }
+    
+                if (powerItem.active && e.gameUpdates - powerItem.startingTick >= 40) {
+                    powerItem.active = false 
+    
+                    if (powerItem.slowSteps) {
+                        modifyStat(['enemy','speedMult'],`/=0.85**${powerItem.slowSteps}`)
+                        modifyStat(['player', 'playerProjSpeedMult'], `/=0.75**${powerItem.slowSteps}`)
+                        modifyStat(['player', 'speed'], `/=0.85**${powerItem.slowSteps}`)
+                        powerItem.slowSteps = 0
+                    }
+    
+                    modifyStat(['player', 'speed'], '/=1.1')
+                    powerItem.theGreen?.remove()
+                    DeBread.playSound('audio/kerenzikov_deactivate.mp3')
+    
+                    return
+                } else if (powerItem.active && e.gameUpdates - powerItem.startingTick < 40) {
+                    DeBread.playSound('audio/noAmmo.mp3')
+                    
+                    return
+                }
+                
+                powerItem.startingTick = e.gameUpdates
+                player.getCcm(8)
+                powerItem.active = true
+    
+                player.storedPos = structuredClone(player.pos)
+                
+                player.transitionTo = 'unslowing'
+                player.slowing = false
+                player.slowTimeBuf = 0
+                powerItem.slowSteps = 0
+    
+                modifyStat(['player', 'speed'], '*=1.1')
+    
+                powerItem.theGreen = document.createElement('div')
+                powerItem.theGreen.classList.add('entity')
+                addStyles(powerItem.theGreen, {
+                    position: 'absolute',
+                    left: '50%',
+                    top: '50%',
+                    width: '200dvw',
+                    height: '200dvh',
+                    translate: '-50% -50%',
+                    zIndex: '20',
+                    pointerEvents: 'none',
+                    backdropFilter: 'blur(1.05px) saturate(1.1)',
+                    transition: 'backdrop-filter 1000ms cubic-bezier(0.65, 0, 0.35, 1)',
+                    maskImage: 'radial-gradient(circle at center, rgb(0,0,0,0.25) 0, black 250px)',
+                })
+    
+                doge('area').append(powerItem.theGreen)
+    
+                DeBread.playSound('audio/kerenzikov_activate.mp3')
+            },
+    
+            tick: powerItem => {
+                if(!powerItem.active) {
+                    return
+                }
+    
+                player.getCcm(1 / 50 * 1)
+                updateUI()
+    
+                if (player.slowTimeBuf > 0) {
+                    player.slowTimeBuf--
+    
+                    if (player.transitionTo === 'slowing') {
+                        modifyStat(['enemy','speedMult'],'*=0.85**(10/4)')
+                        modifyStat(['player', 'playerProjSpeedMult'], '*=0.75**(10/4)')
+                        modifyStat(['player', 'speed'], '*=0.85**(10/4)')
+                        powerItem.slowSteps += 10/4
+                    } else {
+                        modifyStat(['enemy','speedMult'],'/=0.85**(10/12)')
+                        modifyStat(['player', 'playerProjSpeedMult'], '/=0.75**(10/12)')
+                        modifyStat(['player', 'speed'], '/=0.85**(10/12)')
+                        powerItem.slowSteps -= 10/12
+                    }
+    
+                    const slowRatio = Math.min(Math.max(powerItem.slowSteps / 10, 0), 1)
+                    powerItem.theGreen.style.backdropFilter = `blur(${1.05 + slowRatio * 1.2}px) saturate(${1 + slowRatio * 0.25})`
+                    powerItem.theGreen.style.webkitBackdropFilter = powerItem.theGreen.style.backdropFilter
+                    
+                    return
+                }
+    
+                const deltaX = player.pos[0] - player.storedPos[0],
+                    deltaY = player.pos[1] - player.storedPos[1],
+                    moving = deltaX != 0 || deltaY != 0
+    
+                player.storedPos = structuredClone(player.pos)
+                
+                if (player.slowing && moving) {
+                    player.slowing = false
+                    player.slowTimeBuf = 12
+                    player.transitionTo = 'unslowing'
+                } else if (!player.slowing && !moving) { 
+                    player.slowing = true
+                    player.slowTimeBuf = 4
+                    player.transitionTo = 'slowing'
+                }
+            },
+    
+            onReplace: powerItem => {
+                if (!powerItem.active) {
+                    return
+                }
+    
+                if (powerItem.slowSteps) {
+                    modifyStat(['enemy','speedMult'],`/=0.85**${powerItem.slowSteps}`)
+                    modifyStat(['player', 'playerProjSpeedMult'], `/=0.75**${powerItem.slowSteps}`)
+                    modifyStat(['player', 'speed'], `/=0.85**${powerItem.slowSteps}`)
+                    powerItem.slowSteps = 0
+                }
+    
+                powerItem.active = false
+                powerItem.theGreen?.remove()
+    
+                modifyStat(['player', 'speed'], '/=1.1')
+            }
+        },
         js_bug: {
             name: 'JS Bug',
             desc: `
@@ -3530,238 +3766,6 @@ const powerItems = [
                 }
 
                 doge('area').append(lightning)
-            }
-        },
-        sandevistan: {
-            name: 'Sandevistan',
-            desc: `
-                <ccm>+8</ccm> CCM and gives an additional <ccm>+6</ccm> every second used.<br>
-                <em style="color: grey;">When active:</em>
-                <ul style="margin: 0;">
-                    <li><cg>80% Time slow</li>
-                </ul>
-            `,
-            
-            charge: 0,
-            priceMult: 2.5,
-            active: false,
-            ignoreRepeats: true,
-            usesCcm: true,
-
-            use: powerItem => {
-                if (player.powerItem?.name !== 'Sandevistan') {
-                    return
-                }
-
-                if (powerItem.active && e.gameUpdates - powerItem.startingTick >= 40) {
-                    modifyStat(['enemy','speedMult'],'/=0.18')
-                    modifyStat(['player', 'playerProjSpeedMult'], '/=0.05')
-                    modifyStat(['player', 'speed'], '/=0.85')
-                    
-                    player.stats.player.shadow--
-
-                    powerItem.theGreen.remove()
-
-                    doge('area')
-                        .querySelectorAll('.playerShadow')
-                        .forEach(shadow => {
-                            shadow.style.filter = 'grayscale() !important'
-                        })
-
-                    DeBread.playSound('audio/sandy_deactivate.mp3')
-
-                    powerItem.active = false 
-
-                    return
-                } else if (powerItem.active && e.gameUpdates - powerItem.startingTick < 40) {
-                    DeBread.playSound('audio/noAmmo.mp3')
-                    
-                    return
-                }
-                
-                powerItem.startingTick = e.gameUpdates
-                modifyStat(['player','speed'],'*=0.85')
-                modifyStat(['enemy','speedMult'],'*=0.18')
-                modifyStat(['player','playerProjSpeedMult'],'*=0.05')
-                player.stats.player.shadow++
-
-                player.getCcm(8)
-
-                powerItem.theGreen = document.createElement('div')
-                powerItem.theGreen.classList.add('entity')
-                addStyles(powerItem.theGreen, {
-                    position: 'absolute',
-                    width: '200dvw',
-                    height: '200dvh',
-                    backgroundColor: 'rgb(0,255,0,0.1)',
-                    translate: '-50% -50%'
-                })
-
-                doge('area').append(powerItem.theGreen)
-
-                DeBread.playSound('audio/sandy_activate.mp3')
-
-                powerItem.active = true
-            },
-
-            tick: powerItem => {
-                if(!powerItem.active) {
-                    return
-                }
-
-                player.getCcm(1 / 50 * 6)
-                updateUI()
-            },
-
-            onReplace: powerItem => {
-                if (!powerItem.active) {
-                    return
-                }
-
-                modifyStat(['enemy','speedMult'],'/=0.18')
-                modifyStat(['player','playerProjSpeedMult'],'/=0.05')
-                player.stats.player.shadow--
-            }
-        },
-        kerenzikov: {
-            name: 'Kerenzikov',
-            desc: `
-                <ccm>+10</ccm> CCM and gives an additional <ccm>+2</ccm> every two seconds used.<br>
-                <em style="color: grey;">When active:</em>
-                <ul style="margin: 0;">
-                    <li><cg>Time slows relative to movement.</li>
-                </ul>
-            `,
-            
-            charge: 0,
-            priceMult: 2.5,
-            active: false,
-            ignoreRepeats: true,
-            usesCcm: true,
-
-            use: powerItem => {
-                if (player.powerItem?.name !== 'Kerenzikov') {
-                    return
-                }
-
-                if (powerItem.active && e.gameUpdates - powerItem.startingTick >= 40) {
-                    powerItem.active = false 
-
-                    if (powerItem.slowSteps) {
-                        modifyStat(['enemy','speedMult'],`/=0.85**${powerItem.slowSteps}`)
-                        modifyStat(['player', 'playerProjSpeedMult'], `/=0.75**${powerItem.slowSteps}`)
-                        modifyStat(['player', 'speed'], `/=0.85**${powerItem.slowSteps}`)
-                        powerItem.slowSteps = 0
-                    }
-
-                    modifyStat(['player', 'speed'], '/=1.1')
-                    powerItem.theGreen?.remove()
-                    DeBread.playSound('audio/kerenzikov_deactivate.mp3')
-
-                    return
-                } else if (powerItem.active && e.gameUpdates - powerItem.startingTick < 40) {
-                    DeBread.playSound('audio/noAmmo.mp3')
-                    
-                    return
-                }
-                
-                powerItem.startingTick = e.gameUpdates
-                player.getCcm(10)
-                powerItem.active = true
-
-                player.storedPos = structuredClone(player.pos)
-                
-                player.transitionTo = 'unslowing'
-                player.slowing = false
-                player.slowTimeBuf = 0
-                powerItem.slowSteps = 0
-
-                modifyStat(['player', 'speed'], '*=1.1')
-
-                powerItem.theGreen = document.createElement('div')
-                powerItem.theGreen.classList.add('entity')
-                addStyles(powerItem.theGreen, {
-                    position: 'absolute',
-                    left: '50%',
-                    top: '50%',
-                    width: '200dvw',
-                    height: '200dvh',
-                    translate: '-50% -50%',
-                    zIndex: '20',
-                    pointerEvents: 'none',
-                    backdropFilter: 'blur(1.05px) saturate(1.1)',
-                    transition: 'backdrop-filter 1000ms cubic-bezier(0.65, 0, 0.35, 1)',
-                    maskImage: 'radial-gradient(circle at center, rgb(0,0,0,0.25) 0, black 250px)',
-                })
-
-                doge('area').append(powerItem.theGreen)
-
-                DeBread.playSound('audio/kerenzikov_activate.mp3')
-            },
-
-            tick: powerItem => {
-                if(!powerItem.active) {
-                    return
-                }
-
-                player.getCcm(1 / 50 * 2)
-                updateUI()
-
-                if (player.slowTimeBuf > 0) {
-                    player.slowTimeBuf--
-
-                    if (player.transitionTo === 'slowing') {
-                        modifyStat(['enemy','speedMult'],'*=0.85**(10/4)')
-                        modifyStat(['player', 'playerProjSpeedMult'], '*=0.75**(10/4)')
-                        modifyStat(['player', 'speed'], '*=0.85**(10/4)')
-                        powerItem.slowSteps += 10/4
-                    } else {
-                        modifyStat(['enemy','speedMult'],'/=0.85**(10/12)')
-                        modifyStat(['player', 'playerProjSpeedMult'], '/=0.75**(10/12)')
-                        modifyStat(['player', 'speed'], '/=0.85**(10/12)')
-                        powerItem.slowSteps -= 10/12
-                    }
-
-                    const slowRatio = Math.min(Math.max(powerItem.slowSteps / 10, 0), 1)
-                    powerItem.theGreen.style.backdropFilter = `blur(${1.05 + slowRatio * 1.2}px) saturate(${1 + slowRatio * 0.25})`
-                    powerItem.theGreen.style.webkitBackdropFilter = powerItem.theGreen.style.backdropFilter
-                    
-                    return
-                }
-
-                const deltaX = player.pos[0] - player.storedPos[0],
-                    deltaY = player.pos[1] - player.storedPos[1],
-                    moving = deltaX != 0 || deltaY != 0
-
-                player.storedPos = structuredClone(player.pos)
-                
-                if (player.slowing && moving) {
-                    player.slowing = false
-                    player.slowTimeBuf = 12
-                    player.transitionTo = 'unslowing'
-                } else if (!player.slowing && !moving) { 
-                    player.slowing = true
-                    player.slowTimeBuf = 4
-                    player.transitionTo = 'slowing'
-                }
-            },
-
-            onReplace: powerItem => {
-                if (!powerItem.active) {
-                    return
-                }
-
-                if (powerItem.slowSteps) {
-                    modifyStat(['enemy','speedMult'],`/=0.85**${powerItem.slowSteps}`)
-                    modifyStat(['player', 'playerProjSpeedMult'], `/=0.75**${powerItem.slowSteps}`)
-                    modifyStat(['player', 'speed'], `/=0.85**${powerItem.slowSteps}`)
-                    powerItem.slowSteps = 0
-                }
-
-                powerItem.active = false
-                powerItem.theGreen?.remove()
-
-                modifyStat(['player', 'speed'], '/=1.1')
             }
         },
         mace: {
@@ -4976,11 +4980,11 @@ const consumables = [
             },
         },
         immunoblocker: {
-            name: 'Immunoblocker',
-            desc: '<cg>-50</cg> CCM',
+            name: 'Weak Immunoblocker',
+            desc: '<cg>-40</cg> CCM',
             tags: ['misc'],
             use: () => {
-                player.getCcm(-50)
+                player.getCcm(-40)
             },
 
             requirement: () => {
@@ -5066,6 +5070,19 @@ const consumables = [
                 player.applyStatusEffect('tidepod',50,'add')
             }
         },
+
+        immunoblocker: {
+            name: 'Immunoblocker',
+            desc: '<cg>-70</cg> CCM',
+            tags: ['misc'],
+            use: () => {
+                player.getCcm(-70)
+            },
+
+            requirement: () => {
+                return player.powerItem?.usesCcm
+            }
+        }
     },
     {
         TheEmpress: {
@@ -5350,6 +5367,18 @@ const consumables = [
                 DeBread.playSound('audio/splat.mp3',0.75,false)
             }
         },
+        immunoblocker: {
+            name: 'Strong Immunoblocker',
+            desc: '<cg>-100</cg> CCM',
+            tags: ['misc'],
+            use: () => {
+                player.getCcm(-100)
+            },
+
+            requirement: () => {
+                return player.powerItem?.usesCcm
+            }
+        }
     },
     {
         TheHighPriestess: {

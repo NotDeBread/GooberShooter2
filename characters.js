@@ -340,13 +340,45 @@ const weaponPresets = {
 
         apply: () => {
             modifyStat(['bullet','drillTicks'], '=8')
-            modifyStat(['bullet', 'damage'], '=15')
-            modifyStat(['ammo','reloadSpeed'], '=10')
-            modifyStat(['bullet','size'], '=50')
+            modifyStat(['bullet', 'damage'], '=8')
+            modifyStat(['ammo','reloadSpeed'], '=20')
+            modifyStat(['bullet','size'], '=62')
             
-            modifyStat(['bullet','range'], '=8')
-            modifyStat(['bullet','shotCooldown'], '=20')
+            modifyStat(['bullet','range'], '=24')
+            modifyStat(['bullet','shotCooldown'], '=10')
             modifyStat(['bullet','speed'], '=1')
+            modifyStat(['ammo','max'], '=1')
+        }
+    },
+    angry_bite: {
+        name: 'Angry Bite',
+        desc: 'Releases a blast of powerful energy, passing through several enemies.',
+        ammoChar: '\\',
+        textureSize: [0,0],
+        bulletTexture: true,
+
+        pros: [
+            'Damage',
+            'Drill ticks',
+            'Bullet size',
+        ],
+        cons: [
+            'Range',
+            'Shot cooldown',
+            'Bullet speed',
+            'Max ammo'
+        ],
+
+        apply: () => {
+            modifyStat(['bullet','drillTicks'], '=8')
+            modifyStat(['bullet', 'damage'], '=11')
+            modifyStat(['ammo','reloadSpeed'], '=90')
+            modifyStat(['bullet', 'size'], '=25')
+            modifyStat(['bullet','recoil'], '=25')
+            
+            modifyStat(['bullet','range'], '=32')
+            modifyStat(['bullet','shotCooldown'], '=25')
+            modifyStat(['bullet','speed'], '=0.5')
             modifyStat(['ammo','max'], '=1')
         }
     },
@@ -1112,7 +1144,55 @@ const characters = {
         
         applyStats: () => {
             player.powerItem = powerItems[1].tennis_ball
-            modifyStat(['player','speed'],'+=1')
+            modifyStat(['player', 'speed'], '+=1')
+        }
+    },
+    sasha_smasher: {
+        name: 'Sasha Smasher',
+        desc: '<i><cb>Who the fuck are you?</cb></i>',
+        color: [98, 82, 63],
+        unlockable: true,
+
+        info: `Speed scales with CCM<br> Starts with the 'Sandevistan' Power Item <br>${powerItems[3].sandevistan.desc}`,
+
+        pros: ['Aura'],
+
+        tagList: [
+            {text:'Angry, Shepherd',col:'#a3261a'},
+            {text: 'GS2',col: '#775db9'}
+        ],
+
+        weapon: weaponPresets.angry_bite,
+        
+        applyStats: () => {
+            player.powerItem = powerItems[3].sandevistan
+            modifyStat(['player', 'speed'], '-=0.75')
+            modifyStat(['player', 'maxHealth'], '*=1.25')
+            modifyStat(['player', 'size'], '*=1.25')
+            player.health = player.stats.player.maxHealth
+
+            if (characters.sasha_smasher.speedInterval !== undefined) {
+                DeBread.deleteInterval(characters.sasha_smasher.speedInterval)
+                characters.sasha_smasher.speedInterval = undefined
+            }
+            player.sashaSpeedBonus = 0
+
+            characters.sasha_smasher.speedInterval = DeBread.createInterval(() => {
+                if (!e.gameActive) {
+                    return
+                }
+                
+                if (saveData.selectedCharacter !== 'sasha_smasher') {
+                    return
+                }
+
+                const delta = 1.75 * (player.ccm / 100) - (player.sashaSpeedBonus ?? 0)
+
+                if (delta !== 0) {
+                    modifyStat(['player', 'speed'], `+=${delta}`)
+                    player.sashaSpeedBonus = (player.sashaSpeedBonus ?? 0) + delta
+                }
+            }, e.gameUpdateInterval)
         }
     },
     // olive: {

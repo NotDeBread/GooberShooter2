@@ -656,20 +656,27 @@ const challenges = {
     cyberpunk: {
         name: 'Cyberpunk',
         desc: `
-            Bosses spawn every <cb>10</cb> waves.<br>
-            Max HP reduces by <cb>5%</cb> every wave.<br>
-            Items in the shop cost <cg>25%</cg> less<br>
-            <cg>+1</cg> Shop slot
+            Bosses spawn every <cb>15</cb> waves.<br>
+            Max HP starts at <cg>125%</cg>, but reduces by <cb>5%</cb> every wave.<br>
+            Items in the shop cost <cg>20%</cg> less.<br>
+            <cg>+2</cg> Shop slots.<br>
+            Makes power items much more common.
         `,
 
         apply: () => {
+            modifyStat(['player', 'maxHealth'], '*=1.25')
+            player.health = player.stats.player.maxHealth
+            
             player.onWaveIncrease.push(() => {
                 modifyStat(['player','maxHealth'],'*=0.95')
                 updateUI()
             })
-            player.bossInterval = 10
-            modifyStat(['shop','priceMult'],'=0.75')
-            modifyStat(['shop','upgrades'],'+=1')
+            
+            player.bossInterval = 15
+            modifyStat(['shop','priceMult'],'=0.8')
+            modifyStat(['shop', 'upgrades'], '+=2')
+
+            player.shopWeights[1] += 15
         }
     },
     museum: {
@@ -853,6 +860,22 @@ const achievements = {
 
         run: () => {
             unlock('characters',characters.sasha,'sasha')
+        }
+    },
+    Cyberpsycho: {
+        name: 'Cyberpsycho',
+        desc: 'Become a "<i>functioning</i>" cyberpsycho. Reach 100 CCM.',
+        difficulty: 0,
+
+        unlock: {
+            type: 'Character',
+            name: 'Sasha Smasher',
+            src: 'graphics/characters/sasha_smasherPortrait.png',
+            data: characters.sasha_smasher
+        },
+
+        run: () => {
+            unlock('characters',characters.sasha_smasher,'sasha_smasher')
         }
     },
     Knuckle_Sandwich: {
@@ -1307,6 +1330,11 @@ const achievements = {
     sasha_Perfection: {
         name: 'Sasha Perfection',
         desc: 'Beat wave 100 using Sasha.',
+        difficulty: 0,
+    },
+    sasha_smasher_Perfection: {
+        name: 'Sasha Smasher Perfection',
+        desc: 'Beat wave 100 using Sasha Smasher.',
         difficulty: 0,
     },
     the_horse_Perfection: {

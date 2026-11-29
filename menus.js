@@ -590,7 +590,7 @@ function openCharacterSkins() {
 function updateSelectedCharacter() {
     const character = characters[saveData.selectedCharacter]
     doge('selectedCharacterName').innerText = `${character.name} ${saveData.stats.charactersBeaten.includes(saveData.selectedCharacter) ? '★': ''}`
-    doge('selectedCharacterDesc').innerText = character.desc ?? ''
+    doge('selectedCharacterDesc').innerHTML = character.desc ?? ''
 
     if(saveData.selectedSkin === -1) {
         doge('selectedCharacterImgSmall').src = `graphics/characters/${saveData.selectedCharacter}Portrait.png`
@@ -1098,9 +1098,9 @@ const creditsHTML = `
     </div>
     <span>Music Composer: <a href="https://guns.lol/bmoney.squire" target="_blank">B-Money</a></span><br>
     <span>Background Shader: From <a href="https://www.playbalatro.com/" target="_blank">Balatro</a>, rewritten by <a href="https://xemantic.github.io/shader-web-background/" target="_blank">xemantic</a></span><br>
-    <span>Additional Textures: <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a>, Ghosty</span><br>
+    <span>Additional Textures: <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a>, Ghosty, <a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a></span><br>
     <span>Additional SFX: </span><a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a>, <a href="https://guns.lol/bmoney.squire" target="_blank">B-Money</a>, <a href="https://yeen.town/@plagued_lore">Lore</a><br>
-    <span>Playtesters: Nova, TrueSkywalkr, Dottr, <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a></span>, ExistingSelf<br>
+    <span>Playtesters: Nova, TrueSkywalkr, Dottr, <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a></span>, ExistingSelf, <a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a><br>
     <span>Save filler: </span><a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a><br>
     <span>Special thanks: </span><a href="https://yeen.town/@Chalkllate" target="_blank">Jake</a> Bobby, and Drew Freeman 🔥<br>
     <span>💖 Supporters: Lore, xX_DeBread_H8ER_Xx</span><br>
@@ -1330,6 +1330,7 @@ const characterCredits = {
     peep: 'peep',
     slip: 'slip',
     sasha: 'redjive',
+    sasha_smasher: 'redjive',
     the_horse: 'debread',
     isaac: 'edmund',
     jasp: 'jas',
