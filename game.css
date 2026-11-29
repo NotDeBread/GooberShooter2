@@ -1431,41 +1431,7 @@
     pointer-events: none;
     max-height: 100dvh;
     transition: box-shadow ease-in-out 1s, scale ease-in-out 500ms, width ease-in-out 500ms, height ease-in-out 500ms;
-    /* animation: areaDrunk 5s cubic-bezier(0.37, 0, 0.63, 1) infinite forwards; */
 }
-/* 
-@keyframes areaDrunk {
-    0% {
-        transform: 
-            rotateX(10deg)
-            rotateY(0deg)
-            ;
-    }
-    25% {
-        transform: 
-            rotateX(0deg)
-            rotateY(10deg)
-        ;
-    }
-    50% {
-        transform: 
-            rotateX(-10deg)
-            rotateY(0deg)
-        ;
-    }
-    75% {
-        transform: 
-            rotateX(0deg)
-            rotateY(-10deg)
-        ;
-    }
-    100% {
-        transform: 
-            rotateX(10deg)
-            rotateY(0deg)
-    ;
-    }
-} */
 
 #areaCanvasTop {
     z-index: 10;

@@ -206,6 +206,7 @@ function createPlayer() {
                 enableWisps: false,
 
                 shadow: 0,
+                crosshairJitter: 0,
                 enemyProjSpeedMult: 1,
                 playerProjSpeedMult: 1,
             },
@@ -1463,12 +1464,12 @@ const weapons = {
                             ]
                             const bulletAngle = Math.atan2(
                                 weaponPos[1] - DeBread.randomNum(
-                                    e.relCursorPos[1] - player.stats.bullet.accuracy / 2 * cursorDist, 
-                                    e.relCursorPos[1] + player.stats.bullet.accuracy / 2 * cursorDist
+                                    e.relCursorPos[1] - (player.stats.bullet.accuracy / 2 * cursorDist) * (1 + player.stats.player.crosshairJitter / 5), 
+                                    e.relCursorPos[1] + (player.stats.bullet.accuracy / 2 * cursorDist) * (1 + player.stats.player.crosshairJitter / 5)
                                 ), 
                                 weaponPos[0] - DeBread.randomNum(
-                                    e.relCursorPos[0] - player.stats.bullet.accuracy / 2 * cursorDist, 
-                                    e.relCursorPos[0] + player.stats.bullet.accuracy / 2 * cursorDist
+                                    e.relCursorPos[0] - (player.stats.bullet.accuracy / 2 * cursorDist) * (1 + player.stats.player.crosshairJitter / 5), 
+                                    e.relCursorPos[0] + (player.stats.bullet.accuracy / 2 * cursorDist) * (1 + player.stats.player.crosshairJitter / 5)
                                 )
                             )
                             
@@ -3542,12 +3543,12 @@ const updateInterval = DeBread.createInterval(() => {
             //Area drunk effect
             if(player.stats.misc.areaDistortion > 0) {
                 addStyles(doge('area'), {
-                    transform: `rotateX(${Math.sin(e.gameUpdates / 10) * Math.min(player.stats.misc.areaDistortion, 25)}deg) rotateY(${Math.cos(e.gameUpdates / 10) * Math.min(player.stats.misc.areaDistortion, 25)}deg)`,
+                    transform: `rotateX(${Math.sin(e.gameUpdates / 10) * Math.min(player.stats.misc.areaDistortion, 25)}deg) rotateY(${Math.cos(e.gameUpdates / 10) * Math.min(player.stats.misc.areaDistortion, 25)}deg) translate(${DeBread.randomNum(player.ccm/50,-player.ccm/50)}px, ${DeBread.randomNum(player.ccm/50,-player.ccm/50)}px)`,
                     filter: `contrast(${player.stats.misc.areaDistortion / 10 + 1}) hue-rotate(${Math.sin(e.gameUpdates / 25) * player.stats.misc.areaDistortion * 3}deg) blur(${Math.min(player.stats.misc.areaDistortion / 50,2)}px)`
                 })
             } else {
                 addStyles(doge('area'), {
-                    transform: 'rotateX(0deg) rotateY(0deg)',
+                    transform: `rotateX(0deg) rotateY(0deg) translate(${DeBread.randomNum(player.ccm/50,-player.ccm/50)}px, ${DeBread.randomNum(player.ccm/50,-player.ccm/50)}px)`,
                     filter: 'none'
                 })
             }
@@ -3592,6 +3593,8 @@ const updateInterval = DeBread.createInterval(() => {
                         player.getCcm(-1)
                     }
                 }
+
+                player.stats.player.crosshairJitter = player.ccm / 20
             }
 
             //Power item tick events
@@ -3613,8 +3616,8 @@ const updateInterval = DeBread.createInterval(() => {
     
         //Cursor
         addStyles(doge('crosshair'), {
-            left: e.cursorPos[0]+'px',
-            top: e.cursorPos[1]+'px'
+            left: e.cursorPos[0] + DeBread.randomNum(-player.stats.player.crosshairJitter,player.stats.player.crosshairJitter)+'px',
+            top: e.cursorPos[1] + DeBread.randomNum(-player.stats.player.crosshairJitter,player.stats.player.crosshairJitter)+'px'
         })
         
         const cursorDist = Math.sqrt(Math.pow(player.centerPos[0] - e.relCursorPos[0],2) + Math.pow(player.centerPos[1] - e.relCursorPos[1],2))

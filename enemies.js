@@ -3396,7 +3396,7 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
 
     let sizeMult = [1,1]
     if(saveData.selectedChallenges.includes('abstract')) {
-        sizeMult = [Math.pow(10,DeBread.randomNum(-1,1,5)),Math.pow(10,DeBread.randomNum(-1,1,5))]
+        sizeMult = [DeBread.randomNum(0.5,1.5,10),DeBread.randomNum(0.5,1.5,10)]
     }
 
     enemy.data = {

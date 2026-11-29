@@ -3159,6 +3159,7 @@ const powerItems = [
             desc: `
                 Uses <cp>75</cp> POWER<br>
                 Creates a huge projectile that mimics player projectile attributes with <cg>200x</cg> damage.<br>
+                Gives <b>Headache</b> for 15 seconds<br>
                 Lose <cb>75HP</cb>
             `,
             charge: 75,
@@ -3178,6 +3179,7 @@ const powerItems = [
                     player
                 )
 
+                player.applyStatusEffect('headache',50*15,'add')
                 player.damage(75)
                 player.dirVels.push({angle: angle, speed: 10, div: 1.2})
             }
