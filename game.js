@@ -1183,7 +1183,6 @@ function startGame() {
         addStyles(doge('area'), {
             backgroundImage: 'url(graphics/credits/floorTile.png)',
             backgroundSize: '128px',
-            scale: '1.5'
         })
 
         doge('gameUIContainer').style.opacity = '0'
@@ -4848,16 +4847,10 @@ function pauseGame(state) {
             backgroundColor: 'rgb(0,0,0,0)',
             pointerEvents: 'none'
         })
-    
-        if(saveData.gameSettings.gamemode === 4) {
-            addStyles(doge('area'), {
-                scale: '1.5'
-            })
-        } else {
-            addStyles(doge('area'), {
-                scale: '1'
-            })
-        }
+
+        addStyles(doge('area'), {
+            scale: '1'
+        })
     
         addStyles(doge('gamePause'), {
             height: '0px',

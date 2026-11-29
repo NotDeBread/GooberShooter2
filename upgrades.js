@@ -2186,7 +2186,7 @@ const upgrades = [
                             arguements: ['chance','pos','enemy','num'],
                             do: (arguements) => {
                                 if(DeBread.randomNum(1,100) < arguements[0] / 2) {
-                                    spawnEnemy(arguements[1](),arguements[2],DeBread.round((arguements[3]+10)/2),50)
+                                    spawnEnemy(arguements[1](),arguements[2],DeBread.round((arguements[3]+10)/3),50)
                                 }
                             }
                         },
@@ -4225,41 +4225,16 @@ const powerItems = [
         pepsi: {
             name: 'Pepsi',
             desc: `
-                Uses <cp>50</cp> POWER<br>
+                Uses <cp>30</cp> POWER<br>
                 Grants <cg>1</cg> random stat up<br>
                 <br>
                 <em style="color: grey;">better than coke</em>
             `,
-            charge: 50,
+            charge: 30,
             foodItem: true,
 
             use: () => {
-                const randomStats = [
-                    ['player','speed','+=0.1'],
-                    ['player','maxHealth','+=10'],
-                    ['player','maxPower','+=1'],
-                    ['player','grazeSize','+=0.1'],
-                    ['player','parryHeal','+=1'],
-                    ['shop','luck','+=0.5'],
-                    ['shop','rerolls','+=1'],
-                    ['bullet','damage','+=1'],
-                    ['bullet','shotCooldown','*=0.95'],
-                    ['bullet','range','+=5'],
-                    ['bullet','critChance','+=5'],
-                    ['bullet','critDamageMult','+=0.1'],
-                    ['bullet','drillChance','+=1'],
-                    ['bullet','bounces','+=1'],
-                    ['melee','damage','+=2'],
-                    ['melee','cooldown','*=0.95'],
-                    ['melee','knockback','+=1'],
-                    ['melee','heal','+=1'],
-                    ['ammo','max','+=1'],
-                    ['ammo','reloadSpeed','*=0.95'],
-                ]
-
-                const randomStat = randomStats[DeBread.randomNum(0,randomStats.length-1)]
-                modifyStat([randomStat[0],randomStat[1]], randomStat[2])
-                createNotification('Stat up!',`${randomStat[0]}.${randomStat[1]}`)
+                player.statUp()
             }
         },
         zenith: {
