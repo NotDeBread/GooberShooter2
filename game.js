@@ -133,8 +133,9 @@ function createPlayer() {
             'melee-damage',
             'melee-cooldown',
             'shop-luck',
-            'shop-rerollPrice'
+            'shop-rerollPrice',
         ],
+        
 
         stats: {
             player: {
@@ -3557,6 +3558,7 @@ const updateInterval = DeBread.createInterval(() => {
             if(player.stats.player.shadow > 0 && e.gameUpdates % 5 === 0) {
                 const shadow = document.createElement('div')
                 shadow.classList.add('entity')
+                shadow.classList.add('playerShadow')
                 addStyles(shadow, {
                     position: 'absolute',
                     zIndex: '-1',
@@ -3588,9 +3590,9 @@ const updateInterval = DeBread.createInterval(() => {
                     }
                 }
 
-                if(e.gameUpdates - player.lastCcmIncrease > 500) {
+                if(e.gameUpdates - player.lastCcmIncrease > 250) {
                     if(e.gameUpdates % 50 === 0) {
-                        player.getCcm(-1)
+                        player.getCcm(-2)
                     }
                 }
 
