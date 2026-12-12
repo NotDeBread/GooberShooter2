@@ -302,7 +302,7 @@ const numberNames = [
     'septuagintillion',
     'octogintillion',
     'nonagintillion',
-    'centillion' //thanks for playing!
+    'centillion'
 ]
 
 function formatNumber(num) {
@@ -452,8 +452,8 @@ function createParticle(layer, pos, vel, velDiv, angle, size, sizeDiv, duration,
         saveData.settings.particles &&
         pos[0] > 0 - size &&
         pos[1] > 0 - size &&
-        pos[0] < player.stats.misc.areaSize + size &&
-        pos[1] < player.stats.misc.areaSize + size
+        pos[0] < doge('area').offsetWidth + size &&
+        pos[1] < doge('area').offsetHeight + size
     ) {
         particles.push(
             {
@@ -494,8 +494,8 @@ function updateParticles() {
             particle.size <= 0 ||
             particle.pos[0] < 0 - particle.size ||
             particle.pos[1] < 0 - particle.size ||
-            particle.pos[0] > player.stats.misc.areaSize + particle.size ||
-            particle.pos[1] > player.stats.misc.areaSize + particle.size
+            particle.pos[0] > doge('area').offsetWidth + particle.size ||
+            particle.pos[1] > doge('area').offsetHeight + particle.size
         ) {
             particles.splice(i,1)
         }

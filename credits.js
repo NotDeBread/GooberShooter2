@@ -81,31 +81,31 @@ const dialogues = {
                         saveData.hasTalkedToFella = true
                     }
                 },
-                {
-                    text: 'carpet',
-                    onclick: () => {
-                        progressFunction()
-                        progressFunction()
-                        startDialogueSequence([
-                            {
-                                name: 'FELLA',
-                                nameCol: [175,122,255],
-                                portrait: 'graphics/credits/portraits/fellaBothered.png',
+                // {
+                //     text: 'carpet',
+                //     onclick: () => {
+                //         progressFunction()
+                //         progressFunction()
+                //         startDialogueSequence([
+                //             {
+                //                 name: 'FELLA',
+                //                 nameCol: [175,122,255],
+                //                 portrait: 'graphics/credits/portraits/fellaBothered.png',
 
-                                text: 'Fuck off'
-                            },
-                            {
-                                text: 'I know the carpet texture is messed up.',
-                                portrait: 'graphics/credits/portraits/fellaFocused.png',
-                            },
-                            {
-                                text: 'I don\'t really care enought to fix it.',
-                                portrait: 'graphics/credits/portraits/fellaBothered.png',
-                            }
-                        ])
-                        saveData.hasTalkedToFella = true
-                    }
-                },
+                //                 text: 'Fuck off'
+                //             },
+                //             {
+                //                 text: 'I know the carpet texture is messed up.',
+                //                 portrait: 'graphics/credits/portraits/fellaFocused.png',
+                //             },
+                //             {
+                //                 text: 'I don\'t really care enought to fix it.',
+                //                 portrait: 'graphics/credits/portraits/fellaBothered.png',
+                //             }
+                //         ])
+                //         saveData.hasTalkedToFella = true
+                //     }
+                // },
             ]
         },
         {
@@ -145,6 +145,10 @@ const dialogues = {
             text: 'Some features are over-polished and well complete, while some are just the bare minimum to get the game playable.'
         },
         {
+            text: 'But hey, this is being ran on a browser so I\'m pretty proud of it',
+            portrait: 'graphics/credits/portraits/fellaContent.png',
+        },
+        {
             text: 'Anyways that\'s enough about Goober Shooter 2',
             portrait: 'graphics/credits/portraits/fella.png',
         },
@@ -162,7 +166,7 @@ const dialogues = {
         },
         {
             text: 'I\'ve made a couple of other games like <strong>Winnie Accumulator</strong> which was popular for a little bit.',
-            portrait: 'graphics/credits/portraits/fellaBotheredTalk.png',
+            portrait: 'graphics/credits/portraits/fella.png',
         },
         {
             text: 'Popular enough to get \'DeBread\' as a blocked keyword on my school\'s computers.',
@@ -175,11 +179,7 @@ const dialogues = {
         {
             text: 'I don\'t really have much to talk about regarding me',
             portrait: 'graphics/credits/portraits/fellaFocused.png',
-        },
-        {
-            text: 'I\'m just a chud who sits on the puter all day',
-            portrait: 'graphics/credits/portraits/fellaBotheredTalk.png',
-        },
+        }
     ],
     fellaGooberShooter: [
         {
@@ -190,7 +190,7 @@ const dialogues = {
             text: 'Goober Shooter 2?'
         },
         {
-            text: 'I\'ve been working in it consistently for about eight months now...',
+            text: 'I\'ve been working on it consistently for about a year now...',
             portrait: 'graphics/credits/portraits/fellaFocused.png',
         },
         {
@@ -303,7 +303,7 @@ const dialogues = {
             portrait: 'graphics/credits/portraits/fellaBothered.png',
         },
         {
-            text: 'Blud didn\'t even make it to the first shop and gave up.',
+            text: 'This guy didn\'t even make it to the first shop and gave up.',
             portrait: 'graphics/credits/portraits/fellaSad.png',
         },
         {
@@ -1321,7 +1321,7 @@ function startDialogueSequence(data) {
             div.innerText = 'Press [SPACE] to leave.'
             doge('dialogueBody').append(div)
         } else {
-            doge('dialogueBody').innerHTML = dialogue.text
+            doge('dialogueBody').innerHTML = dialogue.text + (dialogueProgress === 0 ? '<br><i style="color: grey;">Press [SPACE] to progress.</i>' : '')
         }
 
         if(dialogue.portrait) doge('dialogueImg').src = dialogue.portrait
@@ -1348,7 +1348,7 @@ function startDialogueSequence(data) {
         doge('achNotiContainer').style.top = doge('dialogueContainer').getBoundingClientRect().bottom+'px'
 
         dialogue.run?.()
-        
+
         dialogueProgress++
     } 
     progressFunction()
@@ -1492,9 +1492,7 @@ const creditAreas = {
                 },
 
                 interactRange: 50,
-                interact: () => {
-                    openPrompt('Credits', creditsHTML, [{text: 'Close', onclick: () => {closePrompt()}}], [500,375])
-                }
+                interact: () => {openCredits()}
             },
             { //Buddy
                 texture: 'graphics/credits/buddy.gif',
@@ -1565,12 +1563,13 @@ const creditAreas = {
                         {
                             name: 'FELLA',
                             nameCol: [175,122,255],
-                            portrait: 'graphics/characters/fellaPortraitLarge.png',
+                            portrait: 'graphics/credits/portraits/fellaSlouched.png',
 
                             text: 'What\'s wrong??'
                         },
                         {
-                            text: 'You look like you just saw a ghost...'
+                            text: 'You look like you just saw a ghost...',
+                            portrait: 'graphics/credits/portraits/fellaSlouchedTalkFocused.png',
                         }
                     ] : [
                         {
@@ -1884,4 +1883,356 @@ function renderCreditArea(data) {
             }
         }
     }
+}
+
+function openCredits() {
+    openPrompt('Credits', creditsHTML, [{text: 'Close', onclick: () => {closePrompt()}}], [500,400])
+}
+
+const creditsHTML = `
+    <div style="display: flex; align-items: center; flex-direction: column;">
+        <img src="graphics/ui/logo.png" width=175>
+        <span>By <a href="https://debread.space/" target="_blank">Fella 🦝</a></span>
+    </div>
+    <span>Music Composer: <a href="https://guns.lol/bmoney.squire" target="_blank">B-Money</a></span><br>
+    <span>Background Shader: From <a href="https://www.playbalatro.com/" target="_blank">Balatro</a>, rewritten by <a href="https://xemantic.github.io/shader-web-background/" target="_blank">xemantic</a></span><br>
+    <span>Additional Textures: <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a>, Ghosty, <a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a></span><br>
+    <span>Additional SFX: </span><a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a>, <a href="https://guns.lol/bmoney.squire" target="_blank">B-Money</a>, <a href="https://yeen.town/@plagued_lore">Lore</a><br>
+    <span>Playtesters: Nova, TrueSkywalkr, Dottr, <a href="https://plinkel.neocities.org/" target="_blank">Plinkel</a></span>, ExistingSelf, <a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a><br>
+    <span>Save filler: </span><a href="https://www.youtube.com/@redjive2/" target="_blank">Redjive2</a><br>
+    <span>Special thanks: </span><a href="https://yeen.town/@Chalkllate" target="_blank">Jake</a> Bobby, and Drew Freeman 🔥<br>
+    <span>💖 Supporters: Lore, xX_DeBread_H8ER_Xx</span><br>
+    <button onclick="openPrompt('Character Credits', getCharacterCreditsHTML(), [{text: 'Back', onclick: () => {openCredits()}}], [400,500])">Characters</button>
+`
+
+const creditProfiles = {
+    debread: {
+        name: 'Fella',
+        socials: {
+            Website: 'https://debread.space/',
+            Twitter: 'https://twitter.com/notdebread',
+            YEEN_TOWN: 'https://yeen.town/@debread',
+            Discord_Server: 'https://discord.gg/ecCBTRD2hN',
+        }
+    },
+    plinkel: {
+        name: 'Plinkel',
+        socials: {
+            Website: 'https://plinkel.neocities.org/',
+            YEEN_TOWN: 'https://yeen.town/@plinkel',
+        }
+    },
+    nyan: {
+        name: 'Nyan',
+        socials: {
+            Twitter: 'https://twitter.com/JakobNyan'
+        }
+    },
+    jaden: {
+        name: 'Jaden',
+        socials: {
+            Twitter: 'https://twitter.com/MLJadennn'
+        }
+    },
+    peep: {
+        name: 'Peep',
+        socials: {
+            Twitter: 'https://twitter.com/LePeeperSauvage'
+        }
+    },
+    slip: {
+        name: 'Slip',
+        socials: {}
+    },
+    redjive: {
+        name: 'Redjive2',
+        socials: {
+            YouTube_Channel: 'https://www.youtube.com/@redjive2'
+        }
+    },
+    garn: {
+        name: 'Garn47',
+        socials: {
+            Twitter: 'https://twitter.com/Garn47',
+            Game: 'https://floombo.itch.io/garn47'
+        }
+    },
+    edmund: {
+        name: 'Edmund McMillen',
+        socials: {
+            Twitter: 'https://twitter.com/edmundmcmillen',
+            Website: 'https://edmundmcmillen.tumblr.com/'
+        }
+    },
+    isaac: {
+        name: 'Edmund McMillen',
+        socials: {
+            Twitter: 'https://twitter.com/edmundmcmillen',
+            TBOI_Steam_Page: 'https://store.steampowered.com/app/250900/The_Binding_of_Isaac_Rebirth/',
+        }
+    },
+    erix: {
+        name: 'erix',
+        socials: {
+            Twitter: 'https://twitter.com/erixmeows',
+            Carrd: 'https://erixmeows.carrd.co/'
+        }
+    },
+    walf: {
+        name: 'GrayWalf',
+        socials: {
+            Twitter: 'https://twitter.com/gray_walf',
+            YouTube_Channel: 'https://www.youtube.com/channel/UCnXp9XjA0CDeyCOiNhFjTEg',
+            Twitch: 'https://www.twitch.tv/graywalf'
+        }
+    },
+    chalk: {
+        name: 'Chalk',
+        socials: {
+            YEEN_TOWN: 'https://yeen.town/@Chalkllate'
+        }
+    },
+    lore: {
+        name: 'Lore',
+        socials: {
+            YEEN_TOWN: 'https://yeen.town/@plagued_lore'
+        }
+    },
+    remagworc: {
+        name: 'Remagworc',
+        socials: {
+            YouTube_Channel: 'https://www.youtube.com/channel/UCoO3xGSGzkEZILV0kwjY2UQ'
+        }
+    },
+    krazy: {
+        name: 'Krazy',
+        socials: {
+            Bluesky: 'https://bsky.app/profile/did:plc:eyiwixsbgexry6sybk6axcph'
+        }
+    },
+    bean: {
+        name: 'Bean',
+        socials: {
+            Twitter: 'https://twitter.com/bean_casual02',
+            Bluesky: 'https://bsky.app/profile/did:plc:r726g5ortmkfxnzzolgyhigt'
+        },
+    },
+    fancyman: {
+        name: 'Fancyman',
+        socials: {
+            twitter: 'https://twitter.com/PhoenixFire135'
+        }
+    },
+    allx: {
+        name: 'Allx',
+        socials: {
+            Bluesky: 'https://bsky.app/profile/did:plc:t7dcy24ueduvzy4zjqcpu4ax'
+        }
+    },
+    dottr: {
+        name: 'dottr',
+        socials: {
+            Twitter: 'https://twitter.com/Dottr__',
+            Twitch: 'https://www.twitch.tv/dottr_',
+            Bluesky: 'https://bsky.app/profile/did:plc:mjtjll6lpnvpvwner5ehcbv7',
+            YEEN_TOWN: 'https://yeen.town/@dottr' 
+        }
+    },
+    skunk: {
+        name: 'UnlivingSkunk',
+        socials: {
+            YouTube_Channel: 'https://www.youtube.com/channel/UCdaQIpqsr5aMWKPXV2NvrFg',
+            Twitter: 'https://x.com/UnlivingSkunk',
+            Steam: 'https://steamcommunity.com/profiles/76561198324517387',
+            Twitch: 'https://www.twitch.tv/unlivingskunk',
+            TikTok: 'https://www.tiktok.com/@unlivingskunk',
+            Reddit: 'https://www.reddit.com/u/UnlivingSkunk',
+            GitHub: 'https://github.com/UnlivingSkunk',
+            Spotify: 'https://open.spotify.com/user/31rjvljm22fq3mw37xqlgzfhgdgm',
+            Ebay: 'https://www.ebay.com/usr/unlivingskunk',
+        }
+    },
+    udev: {
+        name: 'udev',
+        socials: {}
+    },
+    robin: {
+        name: 'Robin',
+        socials: {}
+    },
+    wasp: {
+        name: 'Wasp',
+        socials: {}
+    },
+    wolff: {
+        name: 'Wolff',
+        socials: {}
+    },
+    chip: {
+        name: 'Chip',
+        socials: {
+            Twitter: 'https://twitter.com/Sirchipsicle'
+        }
+    },
+    frommief: {
+        name: 'frommief',
+        socials: {}
+    },
+    skywalkr: {
+        name: 'Skywalkr',
+        socials: {}
+    },
+    fae: {
+        name: 'Fae',
+        socials: {}
+    },
+    kadence: {
+        name: 'Kadence',
+        socials: {
+            itchDOTio: 'https://hkaden.itch.io/'
+        }
+    },
+    corvid: {
+        name: 'Corvid',
+        socials: {}
+    },
+    tobyfox: {
+        name: 'Toby Fox',
+        socials: {}
+    },
+    ych: {
+        name: 'YCH',
+        socials: {
+            "car - Garn47 (Twitter)": 'https://twitter.com/Garn47',
+            "car - Garn47 (itch.io)": 'https://floombo.itch.io/garn47',
+            "Krazy (Bluesky)": 'https://bsky.app/profile/did:plc:eyiwixsbgexry6sybk6axcph',
+            "Glorp - HKaden (itch.io)": 'https://hkaden.itch.io/',
+            "Ollie (YouTube)": "https://www.youtube.com/channel/UCwA4AcyCaD3rWw7M7vQSgfg"
+        }
+    }
+}
+
+const characterCredits = {
+    debread: 'debread',
+    undead_bread: 'debread',
+    fella: 'debread',
+    plonk: 'plinkel',
+    ashton: 'plinkel',
+    tammy: 'plinkel',
+    lorna: 'plinkel',
+    tana: 'plinkel',
+    luke: 'plinkel',
+    nyan: 'nyan',
+    jaden: 'jaden',
+    peep: 'peep',
+    slip: 'slip',
+    sasha: 'redjive',
+    sasha_smasher: 'redjive',
+    the_horse: 'debread',
+    isaac: 'edmund',
+    // jasp: 'jas',
+    erix: 'erix',
+    walf: 'walf',
+    jake: 'chalk',
+    lore: 'lore',
+    crow: 'remagworc',
+    bean: 'bean',
+    phoenix: 'fancyman',
+    allx: 'allx',
+    dottr: 'dottr',
+    skunk: 'skunk',
+    udev: 'udev',
+    snorp: 'robin',
+    wasp: 'wasp',
+    chip: 'chip',
+    hana: 'frommief',
+    skywalkr: 'skywalkr',
+    friend: 'tobyfox',
+    tutorialist: 'debread',
+    ych: 'ych'
+}
+
+function getCharacterCreditsHTML() {
+    const outerBody = document.createElement('div')
+    const body = document.createElement('div')
+    addStyles(body, {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '5px',
+        overflowY: 'scroll',
+        height: '425px'
+    })
+    for(const key in characterCredits) {
+        const section = document.createElement('div')
+        section.classList.add('creditsCharacter')
+        section.innerHTML = `
+            <div style="display: flex; gap: 5px;">
+                <img src="graphics/characters/${key}Portrait.png">
+                <div style="line-height: 1;">
+                    <span style="font-weight: 700;">${characters[key].name}</span><br>
+                    <span style="font-size: 0.9em;"> By ${creditProfiles[characterCredits[key]].name}</span>
+                </div>
+            </div>
+            <button onclick="openCharacterCredit('${characterCredits[key]}')">Socials</button>
+        `
+
+        if(Object.keys(creditProfiles[characterCredits[key]].socials).length === 0) {
+            section.querySelector('button').remove()
+        }
+
+        body.append(section)
+    }
+
+    outerBody.append(body)
+    return outerBody.innerHTML
+}
+
+function openCharacterCredit(author) {
+    const outerBody = document.createElement('div')
+    const body = document.createElement('div')
+
+    for(const key in creditProfiles[author].socials) {
+        const social = creditProfiles[author].socials[key]
+
+        const div = document.createElement('div')
+        addStyles(div, {
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: '5px',
+            alignItems: 'center',
+            whiteSpace: 'nowrap'
+        })
+        div.innerHTML = `
+            <span>${key.replaceAll('_',' ').replace('DOT','.')}</span>
+            <div class="coolLine"></div>
+            <button onclick="window.open('${social}')">Open</button>
+        `
+
+        body.append(div)
+    }
+
+
+    outerBody.append(body)
+    openPrompt(
+        creditProfiles[author].name+'\'s Socials',
+        outerBody.innerHTML,
+        [
+            {
+                text: 'Back', 
+                onclick: () => {
+                    openPrompt(
+                        'Character Credits', 
+                        getCharacterCreditsHTML(), 
+                        [
+                            {
+                                text: 'Back', 
+                                onclick: () => {openCredits()}
+                            }
+                        ], 
+                        [400,500]
+                    )
+                }
+            }
+        ]
+    )
 }

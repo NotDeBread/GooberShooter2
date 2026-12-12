@@ -1476,3 +1476,51 @@ Small one today, I had to modify the way some data was stored for something I'm 
   - This also includes new player events: `onDamage`, `onHeal`, `onEnemyDeath`, `onParry`, `onPickupCollected`, `onConsumableUse`, `onPowerItemUse`.
 - Rewrote enemy positioning.
 - Rewrote player looking directions.
+
+{cl}
+# playtest28 - P.I.G.S. Update
+*A lot of data has been moved to changes were hard to track...*
+## ADDITIONS
+- New character: Sasha Smasher (By @redjive2 )
+- New YCH Skin: Ollie ( @olliethebuck )
+- New Item: Bean (UNCOMMON): Spawns a large poison field when the player takes damage.
+- New Power Item: Kerenzikov (MYTHIC) (By @redjive2 )
+  - Slows time relative to movement.
+- Added new achievement textures.
+- Some character skins now change the large portrait texture in the character select menu.
+- New skin for Lore: Orange Lore ( @plagued_lore )
+- Cancerous Rodent and Very Cancerous Rodent now have portrait textures.
+- All bomb enemies now have new textures.
+- Added the P.I.G.S emblem to the main menu.
+- Added a new mobile incompatible page which the game automatically redirects to if the screen width is less than 500px.
+
+## CHANGES
+- Removed Weapon+ and Melee+ mods.
+- Removed the carpet option from Fella's dialogue choices.
+- Altered some existing dialogue.
+- Altered some dialogue in the tutorial.
+- Current wave and player stats are now hidden in the tutorial.
+- New text appears when starting a dialogue sequence, letting the player know that [SPACE] is used to progress dialogue.
+- Fixed character credit box not being sized properly.
+- The default cursor is now hidden in-game.
+- Electric candy now gives Statically Charged for a shorter amount of time. (300 ticks -> 80 ticks)
+- Non-boss enemies in the sandbox menu now have rounded edges.
+- The Auto Reload setting is now on by default.
+- Reforatted a few power item descriptions.
+- The Fool consumable can no longer appear in the shop if the player hasn't used any consumables that run.
+
+## BUG FIXES
+- Fixed the music freaking out during boss intro cutscenes.
+- Fixed a bug that caused the game to crash when having a mod on that doesn't exist.
+- Fixed a bug that caused the game to crash when the player starts the game with an achievement that no longer exists.
+- Fixed a bug where the particle canvas wouldn't be scaled to fit the area properly when fighting The Tutorialist.
+- Fixed items that remove/reroll the players items not giving back the selected characters default stats.
+- The player now always starts at 100% HP.
+- Fixed the error item's texture not displaying correctly as a floor item.
+- Fixed some consumables not having working textures.
+
+## OTHER STUFF
+- Made a new `data` folder that has new files for game data. ( @redjive2 )
+  - This slims down the large `game.js` file and makes the codebase easier to work with.
+- Organized most of the textures in the `graphics` folder.
+- Optimized the `updateArea` function.

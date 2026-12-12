@@ -185,7 +185,7 @@ const enemies = {
     shrapnel_explosive: {
         name: 'Shrapnel Explosive',
         desc: 'Creates an explosion and a ring of particles when damaged.',
-        // texture: 'explosive.png',
+        texture: 'shrapnel_explosive.png',
         color: [150,50,50],
         size: 40,
         health: 1,
@@ -218,8 +218,8 @@ const enemies = {
     advanced_shrapnel_explosive: {
         name: 'Advanced Shrapnel Explosive',
         desc: 'Creates an explosion and a ring of homing particles when damaged.',
-        // texture: 'explosive.png',
-        color: [50,0,50],
+        texture: 'advanced_shrapnel_explosive.png',
+        color: [184, 48, 255],
         size: 40,
         health: 1,
         speed: 0,
@@ -914,14 +914,13 @@ const enemies = {
     
                 doge('area').append(explosion)
 
-                DeBread.easeShake(enemy, 20, 5, 0.5)
                 DeBread.playSound('audio/lisa-Fire9.ogg')
                 DeBread.playSound('audio/lisa-woosh2.ogg')
     
     
                 explosion.tick = () => {
                     explosion.style.backgroundPosition = `-${96*Math.floor(explosion.ticksActive / 4)}px, 0`
-    
+
                     if(explosion.ticksActive > 11) {
                         explosion.remove()
                     }
@@ -2806,7 +2805,7 @@ const minibosses = {
         boss: true,
         miniboss: true,
         speed: 0.5,
-        weight: Infinity,
+        weight: 100,
         dontFinishBossWave: true,
 
         moves: [
@@ -2834,7 +2833,7 @@ const minibosses = {
         boss: true,
         miniboss: true,
         speed: 0.5,
-        weight: Infinity,
+        weight: 100,
         notNatural: true,
 
         poisonField: {
@@ -4078,7 +4077,7 @@ function spawnEnemy(pos, data, levelBase, spawnTime = 30, extraData = {}) {
                 proj.style.backgroundColor = `rgb(${data.color})`
             }
 
-            for(func of player.onEnemyDeath) {
+            for(func of player.events.onEnemyDeath) {
                 func(enemy)
             }
             
@@ -4424,7 +4423,7 @@ function progressWave(portal) {
                 player.lastWaveDate = 0
             }
 
-            for(func of player.onWaveIncrease) {
+            for(func of player.events.onWaveIncrease) {
                 func()
             }
         }
@@ -4448,7 +4447,6 @@ function startBossSequence(playerData = {}, opponentData = {}) {
     } else {
         doge('bossPopupPlayerModifier').style.display = 'none'
     }
-
 
     let evils = [
         'Evil',
@@ -4480,6 +4478,7 @@ function startBossSequence(playerData = {}, opponentData = {}) {
     createTimeout(() => {
         doge('gameBossPopup').style.height = '0px'
         doge('gameBossPopupContainer').style.opacity = '0'
+
         setTimeout(() => {
             doge('gameBossPopup').querySelectorAll('img').forEach(img => {
                 img.style.animation = `none`
@@ -4490,6 +4489,7 @@ function startBossSequence(playerData = {}, opponentData = {}) {
 
 function startLargeBossSequence(playerData = {}, opponentData = {}) {
     doge('gameLargeBossPopupOpponentName').innerText = opponentData.name
+    doge('gameLargeBossPopupVersus').innerText = `${characters[saveData.selectedCharacter].name} vs.`
     doge('gameLargeBossPopupContainer').style.opacity = '1'
     doge('gameLargeBossPlayerImg').src = `graphics/characters/${saveData.selectedCharacter}Portrait.png`
 

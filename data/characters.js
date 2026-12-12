@@ -78,7 +78,7 @@ const weaponPresets = {
             modifyStat(['ammo','burstInterval'],'=2')
 
 
-            player.onShoot.push(proj => {
+            player.events.onShoot.push(proj => {
                 proj.remove()
 
                 document.querySelectorAll('.mary').forEach(mary => {
@@ -97,7 +97,7 @@ const weaponPresets = {
                 return maryAlive
             }
 
-            player.onWaveIncrease.push(() => {
+            player.events.onWaveIncrease.push(() => {
                 doge('area').querySelectorAll('.mary').forEach(mary => {
                     mary.damage(-player.stats.player.maxHealth/10)
                 })
@@ -729,7 +729,7 @@ const weaponPresets = {
             modifyStat(['bullet','lockRot'], '=true')
             modifyStat(['bullet','silentShot'], '=true')
 
-            player.onShoot.push(proj => {
+            player.events.onShoot.push(proj => {
                 DeBread.playSound('audio/ahh.mp3',DeBread.randomNum(0.9,1.1,10), false)
             })
         }
@@ -757,7 +757,7 @@ const weaponPresets = {
             modifyStat(['bullet','damageInterval'],'=3')
             modifyStat(['ammo','reloadSpeed'],'=100')
 
-            player.onShoot.push(proj => {
+            player.events.onShoot.push(proj => {
                 if(player.currentNoteSFX) {
                     player.currentNoteSFX++
                     if(player.currentNoteSFX > 4) {
@@ -821,15 +821,18 @@ const characters = {
             {
                 name: 'Arctic Bread',
                 src: 'arctic_debread',
+                usePortrait: true,
 
             },
             {
                 name: 'Legacy Bread',
                 src: 'debread_old',
+                usePortrait: true,
             },
             {
                 name: 'Legacy Arctic Bread',
                 src: 'arctic_debread_old',
+                usePortrait: true,
             },
             {
                 name: 'Cliff',
@@ -861,7 +864,7 @@ const characters = {
             Starts with a random <b>Card</b>.
             Starts with the \'Poker Chip\' Power Item.<br>${powerItems[1].poker_chip.desc}
         `,
-        color: [84, 84, 84],
+        color: [159, 155, 166],
         unlockable: true,
 
         tagList: [
@@ -882,6 +885,7 @@ const characters = {
                 name: 'Legacy Fella',
                 src: 'fella_old',
                 taunts: 1,
+                usePortrait: true,
             },
         ]
     },
@@ -1064,16 +1068,16 @@ const characters = {
 
         weapon: weaponPresets.flintlock,
 
-        skins: [
-            {
-                name: 'Black Jaden',
-                src: 'blackJaden',
-            },
-            {
-                name: 'Bald Black Jaden',
-                src: 'baldBlackJaden',
-            },
-        ],
+        // skins: [
+        //     {
+        //         name: 'Black Jaden',
+        //         src: 'blackJaden',
+        //     },
+        //     {
+        //         name: 'Bald Black Jaden',
+        //         src: 'baldBlackJaden',
+        //     },
+        // ],
     },
     peep: {
         name: 'Peep',
@@ -1153,7 +1157,7 @@ const characters = {
         color: [98, 82, 63],
         unlockable: true,
 
-        info: `Speed scales with CCM<br> Starts with the 'Sandevistan' Power Item <br>${powerItems[3].sandevistan.desc}`,
+        info: `Speed scales with CCM<br> Starts with the 'Sandevistan' Power Item <br>${powerItems[4].sandevistan.desc}`,
 
         pros: ['Aura'],
 
@@ -1165,13 +1169,13 @@ const characters = {
         weapon: weaponPresets.angry_bite,
         
         applyStats: () => {
-            player.powerItem = powerItems[3].sandevistan
+            player.powerItem = powerItems[4].sandevistan
             modifyStat(['player', 'speed'], '-=0.75')
             modifyStat(['player', 'maxHealth'], '*=1.25')
             modifyStat(['player', 'size'], '*=1.25')
             player.health = player.stats.player.maxHealth
 
-            if (characters.sasha_smasher.speedInterval !== undefined) {
+            if (characters.sasha_smasher.speedInterval !== undefined) { //Yeah dont do this, the characters object is READ ONLY!!!!
                 DeBread.deleteInterval(characters.sasha_smasher.speedInterval)
                 characters.sasha_smasher.speedInterval = undefined
             }
@@ -1265,18 +1269,18 @@ const characters = {
             player.powerItem = powerItems[3].the_d6
         },
     },
-    jasp: {
-        name: 'jasp',
-        desc: 'what are we…some kind of goober shooter…',
-        color: [107, 54, 52],
+    // jasp: {
+    //     name: 'jasp',
+    //     desc: 'what are we…some kind of goober shooter…',
+    //     color: [107, 54, 52],
 
-        tagList: [
-            {text:':-3c',col:'#6534be'},
-            {text:'GS2',col:'#775db9'},
-        ],
+    //     tagList: [
+    //         {text:':-3c',col:'#6534be'},
+    //         {text:'GS2',col:'#775db9'},
+    //     ],
 
-        weapon: weaponPresets.fih,
-    },
+    //     weapon: weaponPresets.fih,
+    // },
     erix: {
         name: 'erix',
         desc: 'use this one if you wanna be really swag',
@@ -1332,7 +1336,7 @@ const characters = {
             modifyStat(['player','powerRegen'],'=0.1')
             player.powerItem = powerItems[5].walfling
 
-            player.onDeath.push(() => {
+            player.events.onDeath.push(() => {
                 const walfDeath = document.createElement('div')
                 walfDeath.classList.add('entity')
                 addStyles(walfDeath, {
@@ -1404,11 +1408,20 @@ const characters = {
 
         applyStats: () => {
             modifyStat(['player','size'],'=30'),
-            player.onReloadFinish.push(() => {
+            player.events.onReloadFinish.push(() => {
                 powerItems[2].cd.use()
                 player.currentNoteSFX = 0
             })
-        }
+        },
+
+        skins: [
+            {
+                name: 'Orange Lore',
+                src: 'orange_lore',
+                taunts: 1,
+                usePortrait: true,
+            },
+        ],
     },
     // marcy: {
     //     name: 'Marcy',
@@ -1988,6 +2001,33 @@ const characters = {
                     {text: 'GS2',col: '#775db9'},
                     {text: 'Hot Springs',col:'#7c2f96'},
                     {text: 'SUSA 2026', col: '#59a7ff'}
+                ],
+            },
+            {
+                name: 'jasp',
+                src: 'jasp',
+                desc: 'what are we…some kind of goober shooter…',
+                color: [107, 54, 52],
+                usePortrait: true,
+                useName: true,
+
+                tags: [
+                    {text:':-3c',col:'#6534be'},
+                    {text:'GS2',col:'#775db9'},
+                ],
+            },
+            {
+                name: 'Ollie',
+                src: 'ollie',
+                desc: 'oh dear',
+                usePortrait: true,
+                useName: true,
+
+                color: [253, 229, 121],
+
+                tags: [
+                    {text:'Buck',col:'#f9cc6f'},
+                    {text:'GS2',col:'#775db9'},
                 ],
             },
         ]

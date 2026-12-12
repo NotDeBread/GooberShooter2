@@ -92,7 +92,7 @@
             <span id="menuTitle2">Shooter</span>
             <div id="menuTitleTwo">2</div>
             <div style="line-height: 1;">
-                <span style="max-width: 100px !important;"><a style="font-size: 0.75em; opacity: 0.5;" href="https://github.com/NotDeBread/GooberShooter2" target="_blank">playtest27</a></span><br>
+                <span style="max-width: 100px !important;"><a style="font-size: 0.75em; opacity: 0.5;" href="https://github.com/NotDeBread/GooberShooter2" target="_blank">playtest28</a></span><br>
                 <a style="font-size: 0.75em; opacity: 0.5; cursor: pointer;" href="https://forms.gle/JDaQUZ1wR6GhAscZ8" target="_blank">Report a bug</a>
             </div>
         </div>
@@ -112,7 +112,10 @@
             <span id="menuFF">wowie this is some really cool text</span>
         </div>
         <a href="https://debread.space/GSWiki" target="_blank" style="position: absolute; top: 10px; right: 10px;">Visit the (incomplete) wiki</a>
-        <!-- <span style="position: absolute; top: 10px; right: 10px; width: 500px; text-align: right; color: yellow;">Some updates may alter the way save data is structured! If you encounter any problems after an update, it is most likely due to save data inconsistencies. Go into settings > account, then delete your data.</span> -->
+        <a href="https://show.games/" target="_blank">
+            <img src="graphics/PIGS.png" style="position: absolute; bottom: 10px; left: 10px; width: 100px; image-rendering: unset; z-index: 2;">
+        </a>
+
     </div>
     <div id="menu-gameSettings" class="menu">
         <div class="submenuTitle">GAME SETTINGS</div>
@@ -583,6 +586,7 @@
             </div>
             <div id="gameLargeBossPopupContainer">
                 <div class="gameLargeBossPopupSection">
+                    <i id="gameLargeBossPopupVersus" style="font-size: 20px; font-weight: 500; color: grey;">- vs.</i>
                     <span id="gameLargeBossPopupOpponentName">THE TUTORIALIST</span>
                     <div id="gameLargeBossImgContainer">
                         <img src="graphics/enemies/the_tutorialist.png" id="gameLargeBossOpponentImg">
@@ -790,12 +794,25 @@
     </div>
 
     <script src="DeBread.js"></script>
-    <script src="upgrades.js"></script>
-    <script src="characters.js"></script>
+
+    <!--Game data-->
+    
+    <script src="data/items.js"></script>
+    <script src="data/powerItems.js"></script>
+    <script src="data/elixirs.js"></script>
+    <script src="data/consumables.js"></script>
+    
+    <script src="data/characters.js"></script>
+    <script src="data/player.js"></script>
+    <script src="data/enemies.js"></script>
+    <script src="data/achievements.js"></script>
+    <script src="data/mods.js"></script>
+    <script src="data/tutorial.js"></script>
+
+    <!--Stuff that makes the game work-->
     <script src="script.js"></script>
     <script src="menus.js"></script>
     <script src="game.js"></script>
-    <script src="enemies.js"></script>
     <script src="credits.js"></script>
 
     <!-- BG Shader -->
