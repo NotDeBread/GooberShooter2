@@ -697,50 +697,50 @@ const dialogues = {
                 text: 'It would be really embarrassing if I\'ve been an ass to him about it this whole time.',
                 portrait: 'graphics/credits/portraits/plinkelidk.png',
             },
-            {
-                text: 'OH! RIGHT!',
-            },
-            {
-                text: 'THE SONAS!',
-                portrait: 'graphics/credits/portraits/plinkelPumped.png'
-            },
-            {
-                text: 'Uh- uh-',
-                portrait: 'graphics/credits/portraits/plinkelEmbarrassed.png',
-            },
-            {
-                text: '<strong style="color: #5996a8;">Ashton</strong> and <strong style="color: #9397b6;">Tammy</strong> aren\'t characters!',
-                portrait: 'graphics/credits/portraits/plinkel.png'
-            },
-            {
-                text: 'Those are sonas!',
-                portrait: 'graphics/credits/portraits/plinkelidk.png'
-            },
-            {
-                text: 'Like,',
-                portrait: 'graphics/credits/portraits/plinkelEmbarrassed.png',
-            },
-            {
-                text: 'you know,',
-                portrait: 'graphics/credits/portraits/plinkelAway.png',
-            },
-            {
-                text: 'ME, but different looking!',
-                portrait: 'graphics/credits/portraits/plinkel.png',
-            },
-            {
-                text: '<strong style="color: #484848;">Plonk</strong> is also techincally a sona, but he\'s mostly here for legacy reasons.'
-            },
-            {
-                text: 'He\'s kind of where all my shitpost-y gameplay ideas went once I started suggesting ACTUAL characters to the game.'
-            },
-            {
-                text: 'There\'s also a LOT not in here that I\'d consider relevant.'
-            },
-            {
-                text: 'My other two sonas, Grace, Lucas, Cheyenne...',
-                portrait: 'graphics/credits/portraits/plinkelAway.png',
-            },
+            // {
+            //     text: 'OH! RIGHT!',
+            // },
+            // {
+            //     text: 'THE SONAS!',
+            //     portrait: 'graphics/credits/portraits/plinkelPumped.png'
+            // },
+            // {
+            //     text: 'Uh- uh-',
+            //     portrait: 'graphics/credits/portraits/plinkelEmbarrassed.png',
+            // },
+            // {
+            //     text: '<strong style="color: #5996a8;">Ashton</strong> and <strong style="color: #9397b6;">Tammy</strong> aren\'t characters!',
+            //     portrait: 'graphics/credits/portraits/plinkel.png'
+            // },
+            // {
+            //     text: 'Those are sonas!',
+            //     portrait: 'graphics/credits/portraits/plinkelidk.png'
+            // },
+            // {
+            //     text: 'Like,',
+            //     portrait: 'graphics/credits/portraits/plinkelEmbarrassed.png',
+            // },
+            // {
+            //     text: 'you know,',
+            //     portrait: 'graphics/credits/portraits/plinkelAway.png',
+            // },
+            // {
+            //     text: 'ME, but different looking!',
+            //     portrait: 'graphics/credits/portraits/plinkel.png',
+            // },
+            // {
+            //     text: '<strong style="color: #484848;">Plonk</strong> is also techincally a sona, but he\'s mostly here for legacy reasons.'
+            // },
+            // {
+            //     text: 'He\'s kind of where all my shitpost-y gameplay ideas went once I started suggesting ACTUAL characters to the game.'
+            // },
+            // {
+            //     text: 'There\'s also a LOT not in here that I\'d consider relevant.'
+            // },
+            // {
+            //     text: 'My other two sonas, Grace, Lucas, Cheyenne...',
+            //     portrait: 'graphics/credits/portraits/plinkelAway.png',
+            // },
             {
                 text: 'B- but, uh,',
                 portrait: 'graphics/credits/portraits/plinkelEmbarrassed.png'
