@@ -31,7 +31,7 @@ function startGame() {
     if(saveData.gameSettings.gamemode === 1) {
         player.allowShop = false
         player.allowBosses = false
-        player.stats.enemy.itemChance = 100
+        player.stats.enemy.itemChance = 50
         player.stats.misc.waveMoneyMult = 0
         player.stats.misc.waveInterval = 250
 

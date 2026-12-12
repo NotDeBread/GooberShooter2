@@ -1783,48 +1783,48 @@ const upgrades = [
         },
     },
     {
-        sog: {
-            name: 'Sog',
-            desc: `
-                <cg>+sog</cg>
-            `,
+        // sog: {
+        //     name: 'Sog',
+        //     desc: `
+        //         <cg>+sog</cg>
+        //     `,
 
-            apply: () => {
+        //     apply: () => {
             
-                doge('area').querySelectorAll('div').forEach(elem => {
-                    elem.style.backgroundImage = 'url(graphics/sog.png)'
-                    elem.style.backgroundSize = 'cover'
-                })
-            }
-        },
-        poop_upgrade: {
-            name: 'Poop Upgrade',
-            desc: `
-                Dont use this<br>
-                <em style="color: grey; font-size: 0.75em;">By plinkel</em>
-                `,
+        //         doge('area').querySelectorAll('div').forEach(elem => {
+        //             elem.style.backgroundImage = 'url(graphics/sog.png)'
+        //             elem.style.backgroundSize = 'cover'
+        //         })
+        //     }
+        // },
+        // poop_upgrade: {
+        //     name: 'Poop Upgrade',
+        //     desc: `
+        //         Dont use this<br>
+        //         <em style="color: grey; font-size: 0.75em;">By plinkel</em>
+        //         `,
 
-            apply: () => {
-                window.alert('you did this.')
-                let repeats = 0
-                setInterval(() => {
-                    for(let i = 0; i < repeats; i++) {
-                        createExplosion([DeBread.randomNum(0,doge('area').offsetWidth),DeBread.randomNum(0,doge('area').offsetHeight)], DeBread.randomNum(100,250)+repeats, 5, 100)
-                    }
+        //     apply: () => {
+        //         window.alert('you did this.')
+        //         let repeats = 0
+        //         setInterval(() => {
+        //             for(let i = 0; i < repeats; i++) {
+        //                 createExplosion([DeBread.randomNum(0,doge('area').offsetWidth),DeBread.randomNum(0,doge('area').offsetHeight)], DeBread.randomNum(100,250)+repeats, 5, 100)
+        //             }
 
-                    spawnEnemy([0,0],minibosses.plonk,10000,0)
+        //             spawnEnemy([0,0],minibosses.plonk,10000,0)
 
-                    repeats++
-                }, 100)
+        //             repeats++
+        //         }, 100)
 
-                setTimeout(() => {
-                    openPrompt('poop upgrade warning', 'You softlocked your game, refreshing in 5 seconds...', {})
-                    setTimeout(() => {
-                        window.location.reload()
-                    }, 5000);
-                }, 10000);
-            }
-        },
+        //         setTimeout(() => {
+        //             openPrompt('poop upgrade warning', 'You softlocked your game, refreshing in 5 seconds...', {})
+        //             setTimeout(() => {
+        //                 window.location.reload()
+        //             }, 5000);
+        //         }, 10000);
+        //     }
+        // },
         nuke: {
             name: 'Nuke',
             desc: `

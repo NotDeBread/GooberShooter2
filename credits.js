@@ -760,13 +760,13 @@ const dialogues = {
             {
                 noName: true,
                 options: [
-                    {
-                        text: 'Sonas?',
-                        onclick: () => {
-                            progressFunction()
-                            startDialogueSequence(dialogues.plinkel.sonas)
-                        }
-                    },
+                    // {
+                    //     text: 'Sonas?',
+                    //     onclick: () => {
+                    //         progressFunction()
+                    //         startDialogueSequence(dialogues.plinkel.sonas)
+                    //     }
+                    // },
                     {
                         text: 'More characters?',
                         onclick: () => {
